@@ -56,7 +56,7 @@ const row = (T, id) => T.users.find(u => u.id === id);
     t('bottom bar (President): groups without pages open All pages instead', bb(pat).join() === 'Home:center,Divisions:div,Scan:scan,Events:props,Passport:pass', bb(pat));
     await pat.act('pages');
     const listed = [...pat.modal().matchAll(/data-act="tab" data-t="(\w+)"/g)].map(m => m[1]);
-    t('All pages sheet lists every page of the view, grouped', /All pages/.test(pat.modal()) && listed.length === 14 && /navhead">Roster &amp; Approvals/.test(pat.modal()), listed);
+    t('All pages sheet lists every page of the view, grouped', /All pages/.test(pat.modal()) && listed.length === 15 && /navhead">Roster &amp; Approvals/.test(pat.modal()), listed);
     await pat.act('tab', { t: 'audit' });
     t('choosing a page closes the sheet and opens it', pat.modal() === '' && pat.X.S.tab.pres === 'audit');
     t('the shell keeps the sidebar nav for wide screens', /<nav class="tabs" role="tablist">/.test(pat.app()) && /class="pagesbtn" data-act="pages"/.test(pat.app()));
@@ -346,6 +346,35 @@ const row = (T, id) => T.users.find(u => u.id === id);
     t('passport: events served, pass with friend code, PDF button', /River Cleanup/.test(mia.text()) && /My pass · <span class="mono">[A-HJ-NP-Z2-9]{6}<\/span>/.test(mia.app()) && /data-act="certpdf"/.test(mia.app()));
     await mia.act('certpdf', { m: '4' });
     t('Download PDF fetches the certificate data (the PDF itself is drawn by the browser)', mia.state.calls.includes('GET /api/certificate/4'));
+  }
+
+  /* ================= T13: academic terms ================= */
+  {
+    const { call, T, app } = world();
+    T.events.push({ id: 1, title: 'Fair', sector: 'Events', hours: 2, capacity: 50, volunteer_slots: 0, type: 'in', verification: '[]', is_active: 1 });
+    T.hour_logs.push({ id: 1, user_id: 4, event_id: 1, hours: 2, day: 1, status: 'approved', term_id: 1 }, { id: 2, user_id: 4, event_id: 1, hours: 3, day: 2, status: 'pending', term_id: 1 });
+    t('terms: only Presidents create; dates checked', (await call('POST', '/api/terms', { user: row(T, 3), body: { label: '2027–2028', startsOn: '2027-09-01', endsOn: '2028-08-31' } })).code === 403 &&
+      (await call('POST', '/api/terms', { user: row(T, 2), body: { label: '2027–2028', startsOn: '2028-09-01', endsOn: '2027-08-31' } })).code === 400);
+    r = await call('POST', '/api/terms', { user: row(T, 2), body: { label: '2027–2028', startsOn: '2027-09-01', endsOn: '2028-08-31' } });
+    const next = r.json.term;
+    t('terms: a President prepares the next term (not current yet)', r.code === 201 && next.is_current === false);
+    r = await call('POST', `/api/terms/${next.id}/current`, { user: row(T, 2) });
+    t('cannot start a new term while hours are still waiting', r.code === 409 && /1 hour entry is still waiting/.test(r.json.error), r.json);
+    T.hour_logs[1].status = 'approved';
+    r = await call('POST', `/api/terms/${next.id}/current`, { user: row(T, 2) });
+    t('starting the term archives the old one; Sector Heads carry over as leads; rosters start fresh', r.code === 200 && T.academic_terms.find(x => x.id === 1).archived === true &&
+      T.academic_terms.find(x => x.id === next.id).is_current === true && T.division_members.filter(m => m.term_id === next.id).map(m => m.user_id + ':' + m.role).sort().join() === '3:lead,7:lead', T.division_members.filter(m => m.term_id === next.id));
+    T.hour_logs.push({ id: 3, user_id: 4, event_id: 1, hours: 1, day: 3, status: 'approved', term_id: next.id });
+    r = await call('GET', '/api/bootstrap', { user: row(T, 2) });
+    t('totals default to the new term', r.json.members.find(m => m.id === 4).in === 1 && r.json.viewTerm.id === next.id && r.json.terms.length === 2);
+    r = await call('GET', '/api/bootstrap', { user: row(T, 2), query: { term: '1' } });
+    t('the archive still shows last year\'s totals', r.json.members.find(m => m.id === 4).in === 5 && r.json.viewTerm.label === '2026–2027' && r.json.viewTerm.archived === true);
+    t('stats follow the chosen term', (await call('GET', '/api/stats/', { user: row(T, 2), query: { term: '1' } })).json.totalHours === 5 && (await call('GET', '/api/stats/', { user: row(T, 2) })).json.totalHours === 1);
+    t('an archived term cannot be made current again', (await call('POST', '/api/terms/1/current', { user: row(T, 2) })).code === 409);
+    const pat = await openAs(app, T, row(T, 2)); await pat.go('pres', 'terms');
+    t('Terms page and the sidebar term picker', /Academic terms/.test(pat.text()) && /data-ch="termview"/.test(pat.app()) && /2026–2027 \(archive\)/.test(pat.app()));
+    await pat.go('pres', 'center'); pat.X.S.termView = '1'; await pat.act('retry'); await pat.settle(); await pat.go('pres', 'center');
+    t('viewing the archive shows a read-only banner', /archived, read-only/.test(pat.text()) && /Back to 2027–2028/.test(pat.text()), pat.text().slice(0, 300));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

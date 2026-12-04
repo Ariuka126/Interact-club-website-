@@ -36,7 +36,7 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
       K.fetchAll(() => sb.from('events').select('*').order('id')),
       K.fetchAll(() => sb.from('signups').select('event_id, user_id, shift, is_volunteer').order('id')),
       K.fetchAll(() => {
-        const q = sb.from('hour_logs').select('id, user_id, event_id, hours, overtime_hours, overtime_status' + (g ? ', grant_scope' : '')).eq('status', 'approved').order('id');
+        const q = sb.from('hour_logs').select('id, user_id, event_id, hours, overtime_hours, overtime_status' + (g ? ', grant_scope' : '') + (v2 ? ', term_id' : '')).eq('status', 'approved').order('id');
         return seesAll ? q : q.eq('user_id', u.id);
       }),
     ]);
@@ -73,7 +73,10 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
 
     // ---- hour totals (approved, including approved overtime) ----
     const eventType = new Map(events.map(e => [e.id, e.type]));
-    const totals = K.hoursByUser(approved, eventType);
+    // totals follow the term being viewed (club v2: ?term=<id>; default the current term)
+    const tv = v2 ? await K.viewTerm(sb, req.query.term) : { cur: null, view: null };
+    const totals = K.hoursByUser(tv.view && tv.cur ? approved.filter(l => K.inTermId(l, tv.view.id, tv.cur.id)) : approved, eventType);
+    if (v2) { v2data.viewTerm = tv.view; v2data.terms = await K.fetchAll(() => sb.from('academic_terms').select('id, label, starts_on, ends_on, is_current, archived').order('starts_on')); }
     const name = new Map(users.map(m => [m.id, m.name]));
 
     const signupsByEvent = new Map();

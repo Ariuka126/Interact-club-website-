@@ -399,6 +399,11 @@ a{color:var(--link);text-decoration-color:rgba(0,93,170,.3)} a:hover{color:var(-
 @media(min-width:760px){.sheet.drawer{position:fixed;right:0;top:0;bottom:0;max-height:100%;height:100%;width:min(560px,100%);border-radius:16px 0 0 16px}}
 .dtools{padding-bottom:6px;border-bottom:1px solid var(--line)}
 .dnote{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+/* terms */
+.termsel{display:flex;flex-direction:column;gap:4px;padding:0 8px}
+.termsel select{padding:6px 8px;font-size:13px}
+.archivebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--gold-soft);color:var(--gold-ink);border-radius:10px;padding:10px 14px;font-size:13.5px}
+@media(max-width:760px){.termsel{display:none}}
 /* passport */
 .passport{display:flex;flex-direction:column;gap:24px}
 .pid{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
@@ -785,7 +790,7 @@ const nameOf=id=>{const m=P(id);return m?m.name:'Former member'};
 /* Turn the server's answer into the shapes the screens use. All ids become strings. */
 function adopt(d){
   ME=String(d.me.id);DATA.features=d.features||{};DATA.term=d.term||null;DATA.divisions=d.divisions||[];DATA.myDivs=(d.myDivisions||[]);DATA.unread=d.unread||{};
-  DATA.tasks=new Map((d.tasks||[]).map(x=>[String(x.id),x]));
+  DATA.tasks=new Map((d.tasks||[]).map(x=>[String(x.id),x]));DATA.terms=d.terms||[];DATA.viewTerm=d.viewTerm||d.term||null;
   M=d.members.map(m=>({id:String(m.id),name:m.name,role:m.role,st:ST_OF[m.role]||'active',sec:m.sector||'',in:m.in||0,out:m.out||0,req:!!m.req}));
   E=d.events.map(e=>({id:String(e.id),t:e.title,sec:e.sector,h:e.hours,cap:e.capacity,loc:e.location,date:e.dateLabel,type:e.type,v:e.verification,
     shifts:e.shifts||undefined,points:e.points||undefined,days:e.days>1?e.days:undefined,waiver:!!e.waiver,setup:!!e.setup,vol:e.volunteerSlots,
@@ -798,7 +803,8 @@ function adopt(d){
   GR=d.logs.filter(l=>l.grant&&l.grant.type==='manual_president_grant'&&String(l.uid)===ME).map(l=>({id:String(l.id),grant:true,h:l.hours,status:l.status,
     reason:l.grant.reason||'President grant',date:l.grant.date||'',ts:Date.parse(l.ts)}))}
 
-async function reload(){adopt(await api('/api/bootstrap'));CERT.map={};EXPORT.key='';MOD.ver++;DATA.ready=true;DATA.err=''}
+const termQ=()=>S.termView?'?term='+encodeURIComponent(S.termView):'';
+async function reload(){adopt(await api('/api/bootstrap'+termQ()));CERT.map={};EXPORT.key='';MOD.ver++;DATA.ready=true;DATA.err=''}
 function expired(x){if(x&&x.status===401){S.user=null;DATA.ready=false;modal('');authView('login','Your session expired. Please log in again.');return true}return false}
 async function loadAll(){try{await reload()}catch(x){if(expired(x))return;DATA.err=x.message||'Could not load your club data.'}render()}
 
@@ -877,12 +883,14 @@ const NAV_GROUPS=[['dash','Dashboard'],['div','Divisions & Chat'],['events','Eve
 const TAB_GROUP={center:'dash',home:'dash',feed:'dash',vault:'dash',status:'pass',
   div:'div',roles:'div',sroles:'div',sector:'div',tasks:'div',feedback:'div',
   events:'events',propose:'events',props:'events',qr:'events',roll:'events',attend:'events',
-  review:'roster',over:'roster',roster:'roster',treasury:'roster',audit:'roster',inbox:'roster',export:'roster',certs:'roster',
+  review:'roster',over:'roster',roster:'roster',terms:'roster',treasury:'roster',audit:'roster',inbox:'roster',export:'roster',certs:'roster',
   cert:'pass',friends:'pass',pass:'pass'};
 /* The Finance Head also gets the Treasury. Admin accounts are outside the money, audit, roll-call and feedback tools, so those tabs are not shown to them. */
 const v2On=()=>!!(DATA.features&&DATA.features.v2&&DATA.term);
+const archivedView=()=>v2On()&&DATA.viewTerm&&DATA.term&&DATA.viewTerm.id!==DATA.term.id;
 function tabsFor(r){
   let t=TABS[r].slice();
+  if(v2On()&&r==='pres'&&['pres','admin'].includes(S.user.role))t.push(['terms','Terms']);
   if(v2On()&&r!=='vol'){t.splice(1,0,['div','Divisions']);const ci=t.findIndex(x=>x[0]==='cert');if(ci>-1)t.splice(ci,0,['pass','My Passport']);else t.push(['pass','My Passport']);t.push(['friends','Friends'])}
   if(r==='lead'&&S.user.role==='lead'&&S.user.sector==='Finance')t.splice(t.length-1,0,['treasury','Treasury']);
   if(S.user.role==='admin'){const hide=r==='pres'?['props','treasury','attend','audit','inbox']:r==='lead'?['roll','sroles']:[];t=t.filter(x=>!hide.includes(x[0]))}
@@ -904,6 +912,7 @@ function render(){
   $('#app').innerHTML=`<div class="shell">
   <header class="top side" data-menuroot>
     <div class="brand"><img class="mark" src="/crest.webp" alt="Orkhon Khasu Interact Club crest" width="34" height="34"><div><b>Interact Club</b><small>Orkhon Khasu</small></div><i class="live" aria-hidden="true" title="Live data"></i><span class="sr-only">Live data</span></div>
+    ${v2On()&&DATA.terms.length>1?`<label class="termsel"><span class="navhead">Term</span><select data-ch="termview" aria-label="Academic term">${DATA.terms.map(x=>`<option value="${x.id}" ${DATA.viewTerm&&DATA.viewTerm.id===x.id?'selected':''}>${esc(x.label)}${x.is_current?' (current)':x.archived?' (archive)':''}</option>`).join('')}</select></label>`:''}
     <nav class="tabs" role="tablist">${groups.map(([label,items])=>`<div class="navgroup" role="presentation"><span class="navhead">${esc(label)}</span>${items.map(([k,n])=>`<button role="tab" aria-selected="${tab===k}" data-act="tab" data-t="${k}"><span>${n}</span>${dotOf(k)}</button>`).join('')}</div>`).join('')}</nav>
     <div class="acct"><button class="acctbtn" data-act="acct" aria-haspopup="true" aria-expanded="false" aria-label="Account: ${esc(S.user.name)}"><span class="avatar" aria-hidden="true">${esc(initials)}</span><span class="who"><b>${esc(S.user.name)}</b><small>${esc(ROLE_LABEL[S.user.role]||S.user.role)}</small></span></button>
       <div class="menu acctmenu" role="menu" aria-label="Account" hidden>
@@ -918,6 +927,7 @@ function render(){
     <button class="pagesbtn" data-act="pages" aria-label="All pages">${ICON.grid}<span>All pages</span></button>
   </header>
   <main class="wrap">
+    ${archivedView()?`<div class="archivebar" role="status">Viewing <b>${esc(DATA.viewTerm.label)}</b> · archived, read-only totals <button class="btn sm" data-act="termnow">Back to ${esc(DATA.term.label)}</button></div>`:''}
     <div id="view" class="stack" style="gap:16px">${VIEW[r][tab]()}</div>
   </main></div>
   ${bottomBar(r,tabs,tab,cnt)}`;
@@ -1221,6 +1231,12 @@ const A={
  pages(){pagesSheet()},
  /* Scan: officers open the door scanner for the first active event; members show their live badge (one scanner for everything arrives with T7) */
  mcode(){return handleCode(val('mCode'))},
+ termnow(){return CH.termview(String(DATA.term.id))},
+ async termadd(){const body={label:val('tm-l').trim(),startsOn:val('tm-s'),endsOn:val('tm-e')};
+  try{await api('/api/terms','POST',body);toast('Term '+body.label+' created');await reload();render()}catch(x){if(!expired(x))toast(x.message)}},
+ async termstart(d){const x=DATA.terms.find(y=>String(y.id)===d.id);if(!x)return;
+  if(!confirm(`Start ${x.label} now?\n\n${DATA.term.label} becomes a read-only archive. Division rosters start fresh (Sector Heads stay as leads). Members re-join their divisions.`))return;
+  try{const r=await api('/api/terms/'+d.id+'/current','POST');S.termView=null;toast(r.current+' is now the current term');await reload();render()}catch(x){if(!expired(x))toast(x.message)}},
  certpdf(d){return certPdf(d.m||ME)},
  drawer(d){drawerModal(d.k)},
  async rejnote(d){const n=val('bnote').trim();if(n.length<3){toast('Write a short note first (box at the bottom)');const i=$('#bnote');if(i&&i.focus)i.focus();return}
@@ -1327,6 +1343,7 @@ const IN_={
  link(v){CI.link=v;ciSync()}, reason(v){CI.reason=v;ciSync()}, proof(v){CI.proof=v;ciSync()},
  wname(v){$('#wgo').disabled=!(v.trim().length>2&&$('#wok').checked)}};
 const CH={
+ async termview(v){S.termView=DATA.term&&String(DATA.term.id)===String(v)?null:v;LIVE.stats=null;try{await reload()}catch(x){if(!expired(x))toast(x.message)}render();if(statsViewOpen())loadStats()},
  bselall(v,t){const on=t.checked;pending().forEach(l=>{const c=$('#bsel-'+l.id);if(c)c.checked=on})},
  admrole(v,t){t.closest('tr').querySelectorAll('select')[1].disabled=!['lead','member'].includes(v)},
  lsec(v){S.lead=v;S.qrE=null;render()}, qre(v){S.qrE=v;render()},
@@ -1873,7 +1890,7 @@ const statsViewOpen=()=>!!S.user&&((S.role==='pres'&&S.tab.pres==='center')||(S.
 async function loadStats(){
   if(LIVE.loading){LIVE.again=true;return} /* a change landed mid-request: fetch once more afterwards */
   LIVE.loading=true;
-  try{LIVE.stats=await api('/api/stats');LIVE.err=''}
+  try{LIVE.stats=await api('/api/stats'+termQ());LIVE.err=''}
   catch(x){LIVE.err=x.message||'Could not load stats'}
   LIVE.loading=false;
   if(LIVE.again){LIVE.again=false;return loadStats()}
@@ -2232,6 +2249,13 @@ VIEW.member.pass=VIEW.lead.pass=VIEW.pres.pass=()=>{
     <div><h4>Events I served at <span class="muted mono small">${evs.length}</span></h4>${evs.map(e=>`<div class="row between flat"><span>${esc(e.t)}</span><span class="small muted">${esc(SL(e.sec))}</span></div>`).join('')||'<p class="muted small">Your approved events will be listed here.</p>'}
      <p style="margin-top:10px"><button class="btn sm" data-act="tab" data-t="friends">Friends</button></p></div>
    </div></section>`};
+VIEW.pres.terms=()=>`<div class="sechead"><div class="eyebrow">Roster &amp; Approvals</div><h2>Academic terms</h2></div>
+  <p class="muted" style="max-width:62ch">Each school year is a term. Starting a new term archives the old one (its hours, rosters and leaderboards stay readable in the term picker) and gives the new officers fresh division rosters.</p>
+  <section class="card stack">${DATA.terms.map(x=>`<div class="row between flat"><span><b>${esc(x.label)}</b> <span class="small muted mono">${esc(x.starts_on)} → ${esc(x.ends_on)}</span></span>
+   ${x.is_current?'<span class="pill good">Current</span>':x.archived?'<span class="chip">Archived</span>':`<button class="btn sm pri" data-act="termstart" data-id="${x.id}">Start this term</button>`}</div>`).join('')}</section>
+  <section class="card stack"><h3>Prepare the next term</h3><div class="grid" style="gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+   <label>Name<input type="text" id="tm-l" maxlength="40" placeholder="2027–2028"></label><label>Starts<input type="date" id="tm-s"></label><label>Ends<input type="date" id="tm-e"></label></div>
+   <div><button class="btn pri" data-act="termadd">Create term</button></div></section>`;
 /* certificate as a real PDF: drawn on a canvas with the browser's fonts (so Mongolian names work), then placed on A4 */
 async function certPdf(id){let c=CERT.map[id];
   try{if(!c)c=CERT.map[id]=await api('/api/certificate/'+id);await needLib('pdf')}catch(x){if(!expired(x))toast(x.message==='no document'?'PDF needs a browser':'Could not prepare the PDF: '+x.message);return}

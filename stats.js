@@ -1,6 +1,7 @@
 const express = require('express');
 const { requireAuth } = require('./middleware');
 const { fetchAll, logHours } = require('./lib');
+const K = require('./lib');
 
 const router = express.Router();
 const SECTORS = ['Creative', 'Events', 'Finance', 'Community'];
@@ -21,6 +22,7 @@ router.get('/', requireAuth, async (req, res, next) => {
   try {
     const sb = req.app.locals.supabase;
     const head = { count: 'exact', head: true };
+    const v2 = await K.hasV2Schema(sb);
 
     const [activeMembers, keeplist, pendingApprovals, flaggedEntries, activeEvents, users, approved] =
       await Promise.all([
@@ -30,12 +32,14 @@ router.get('/', requireAuth, async (req, res, next) => {
         count(sb.from('hour_logs').select('id', head).eq('status', 'pending').eq('flagged', 1)),
         count(sb.from('events').select('id', head).eq('is_active', 1)),
         fetchAll(() => sb.from('users').select('id, role, sector').order('id')),
-        fetchAll(() => sb.from('hour_logs').select('id, user_id, hours, overtime_hours, overtime_status').eq('status', 'approved').order('id')),
+        fetchAll(() => sb.from('hour_logs').select('id, user_id, hours, overtime_hours, overtime_status' + (v2 ? ', term_id' : '')).eq('status', 'approved').order('id')),
       ]);
+    const tv = v2 ? await K.viewTerm(sb, req.query.term) : { cur: null, view: null };
 
     let totalHours = 0;
     const hoursByUser = new Map();
     for (const l of approved) {
+      if (tv.view && tv.cur && !K.inTermId(l, tv.view.id, tv.cur.id)) continue;   // only the term being viewed
       const h = logHours(l); // event hours plus any approved overtime
       totalHours += h;
       hoursByUser.set(l.user_id, (hoursByUser.get(l.user_id) || 0) + h);

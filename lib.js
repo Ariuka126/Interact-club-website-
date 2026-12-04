@@ -131,6 +131,15 @@ async function currentTerm(sb) {
   if (error) throw error;
   return data || null;
 }
+// Rows written before 007 have no term: they belong to the current term.
+const inTermId = (row, termId, currentId) => termId == null || (row.term_id == null ? currentId : row.term_id) === termId;
+async function viewTerm(sb, requested) {
+  const cur = await currentTerm(sb), id = toId(requested);
+  if (!id || (cur && id === cur.id)) return { cur, view: cur };
+  const { data, error } = await sb.from('academic_terms').select('id, label, starts_on, ends_on, is_current, archived').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return { cur, view: data || cur };
+}
 const DIVISION_NAME = { Creative: 'Art & Design', Events: 'Events & Operations', Finance: 'Finance & Marketing', Community: 'Community & Partnership' };
 
 // Supabase returns at most 1000 rows per request, so read big tables page by page.
@@ -200,6 +209,6 @@ module.exports = {
   SECTORS, VERIFY, GPS_RADIUS_M, toId, isStaff, lvl, round2, canManageSector,
   str, num, int, list, safeJson, qrWindow, qrCode, qrValid, qrSecondsLeft, badgeToken, badgeUser, distanceM,
   TASK_WINDOW_MS, taskWindow, taskPin, taskToken, taskSecondsLeft, taskWindowOk, taskTokenParse,
-  logHours, fetchAll, inBatches, hoursByUser, eventOut, hasGrantColumns, NEEDS_MIGRATION, hasV2Schema, NEEDS_V2, requireV2, currentTerm, DIVISION_NAME,
+  logHours, fetchAll, inBatches, hoursByUser, eventOut, hasGrantColumns, NEEDS_MIGRATION, hasV2Schema, NEEDS_V2, requireV2, currentTerm, DIVISION_NAME, inTermId, viewTerm,
   isPres, canRunSector, SECTOR_LABEL, canTreasury, cents, normalizeLink,
 };

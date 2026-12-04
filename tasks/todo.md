@@ -83,7 +83,7 @@ Verify: `npm test`. Size: M
 - [ ] "Download certificate (PDF)" via jsPDF (pinned version + SRI), named `Certificate-<Name>.pdf`
 Verify: `npm test`; downloaded PDF opens and shows name/hours/ID. Size: M
 
-## [ ] T13 Academic terms
+## [x] T13 Academic terms
 - [ ] `GET/POST /api/terms`, make current, archive (pres); selector in the header (current by default)
 - [ ] Totals, leaderboard, roster, Command Center filtered by term; archived term = read-only (writes refused)
 Verify: `npm test` (two terms, totals split, archive refuses writes). Size: M
