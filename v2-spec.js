@@ -186,6 +186,25 @@ const row = (T, id) => T.users.find(u => u.id === id);
     t('Add friend sends the request and shows it as waiting', /Friend request sent to Max Member/.test(mia.toast()) && /Waiting for an answer/.test(mia.text()) && mia.modal() === '');
   }
 
+  /* ================= T7: one scanner ================= */
+  {
+    const { T, app } = world();
+    const K = require('./lib');
+    T.users.find(u => u.id === 5).friend_code = 'K7RM2Q';
+    const mia = await openAs(app, T, row(T, 4));
+    await mia.act('scan');
+    t('Scan opens one scanner with a camera area and a typed-code box', /Point at a QR code/.test(mia.modal()) && /id="mReader"/.test(mia.modal()) && /id="mCode"/.test(mia.modal()));
+    mia.setVal('mCode', 'k7rm2q'); await mia.act('mcode');
+    t('a typed friend code opens that member\'s card', /Max Member/.test(mia.modal()) && /Add friend/.test(mia.modal()));
+    await mia.act('scan'); mia.setVal('mCode', K.badgeToken(5)); await mia.act('mcode');
+    t('a scanned member pass opens their card too', /Max Member/.test(mia.modal()));
+    await mia.act('scan'); mia.setVal('mCode', 'hello world'); await mia.act('mcode');
+    t('anything else gets a clear message', /not one of ours/.test(mia.el('#mScanMsg').innerHTML));
+    const lee = await openAs(app, T, row(T, 3)); T.events.push({ id: 3, title: 'Drive', sector: 'Events', hours: 2, capacity: 9, volunteer_slots: 0, type: 'in', verification: '[]', is_active: 1 });
+    await lee.act('retry'); await lee.go('lead', 'review'); await lee.act('scan');
+    t('officers also get their door check-in scanner from here', /door scanner/.test(lee.modal()) && /data-act="scanopen" data-id="3"/.test(lee.modal()));
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('CRASH', e && e.stack || e); process.exit(1); });

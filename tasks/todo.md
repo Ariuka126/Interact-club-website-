@@ -28,26 +28,26 @@ Verify: `npm test`; 390 px screenshots; double-click a submit → one request. F
 
 ### Checkpoint A — existing checks green; new shell reviewed on desktop / phone / dark
 
-## [ ] T4 Divisions hub
+## [x] T4 Divisions hub
 - [ ] `GET /api/divisions` (all four: leads, member count, term hours, active tasks, my membership)
 - [ ] `POST /api/divisions/:key/join|leave` (members), `POST /api/divisions/:key/members` assign/remove/make lead (pres; leads for their own)
 - [ ] Hub view: leads, members, hours, tasks; "Join Art & Design" toast
 Verify: `npm test` (permissions, term scoping). Files: `divisions.js`, `server.js`, `public/index.html`, `v2.js`. Size: M
 
-## [ ] T5 Division chat (SSE)
+## [x] T5 Division chat (SSE)
 - [ ] `GET /api/divisions/:key/messages?before=` history (members of that division, officers)
 - [ ] `POST …/messages` (1–1000 chars, rate-limited), `POST …/messages/:id/pin`, `DELETE …/messages/:id` (lead/pres, soft)
 - [ ] `GET …/stream` SSE: new/pinned/deleted events, heartbeat, `Last-Event-ID`; unread counts via `division_reads`
 - [ ] UI: initials avatar, role badge, mono timestamps, pinned bar, unread badges, auto-scroll unless reading history
 Verify: `npm test` (non-member refused, moderation, unread math); two browsers chatting live. Size: M
 
-## [ ] T6 Member pass + friends
+## [x] T6 Member pass + friends
 - [ ] `friend_code` (6 chars, no look-alike letters) created on first use; `GET /api/me/pass`
 - [ ] `GET /api/members/lookup?code=|badge=` → mini profile (name, divisions, L1–L4) — no email, no hours detail
 - [ ] `POST /api/friends` (request), `POST /api/friends/:id/accept|decline`, `DELETE /api/friends/:id`, `GET /api/friends` (shared divisions, mutual events)
 Verify: `npm test` (no self/duplicate, privacy of lookup). Size: M
 
-## [ ] T7 Unified scanner
+## [x] T7 Unified scanner
 - [ ] One scanner modal (html5-qrcode, existing SRI loader) + manual code box; recognises `ICH1.` (member), `ICHE.` (event), `ICHT.` (task), 6-char friend code, 6-digit task PIN
 - [ ] Opens from the bottom bar Scan button and the header; camera-permission and no-camera states
 Verify: `npm test` (dispatch per prefix via manual entry); fake-camera Chromium scan. Size: S

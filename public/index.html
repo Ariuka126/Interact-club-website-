@@ -1068,7 +1068,7 @@ function modal(h,wide){const box=$('#modal'),was=!!box.innerHTML;
     const f=sh&&sh.querySelector('input:not([type=hidden]),select,textarea,button:not([data-act=cic])')||sh&&sh.querySelector('button');if(f&&f.focus)f.focus({preventScroll:true})}
   else if(was){const o=modal.opener;modal.opener=null;if(o&&o.isConnected&&o.focus)o.focus({preventScroll:true})}}
 function stopCam(){if(CI&&CI.cam){CI.cam.getTracks().forEach(t=>t.stop());CI.cam=null}}
-function closeModal(){stopCam();stopScan();CI=null;S.pend=null;modal('')}
+function closeModal(){stopCam();stopScan();stopMScan();CI=null;S.pend=null;modal('')}
 function steps(e){return[...e.v,'review']}
 const STITLE={gps:'Confirm your location',qr:'Enter the live code',selfie:'Take a live photo',link:'Attach your work',review:'Review and submit'};
 function ciValid(){const e=EV(CI.eid),k=steps(e)[CI.i];
@@ -1169,7 +1169,8 @@ const A={
  role(d){S.role=d.r;render();if(statsViewOpen())loadStats()}, tab(d){if($('#modal').innerHTML&&!CI&&!SCAN)closeModal();S.tab[S.role]=d.t;S.fbSent=false;render();if(statsViewOpen())loadStats()},
  pages(){pagesSheet()},
  /* Scan: officers open the door scanner for the first active event; members show their live badge (one scanner for everything arrives with T7) */
- scan(){const officer=['lead','pres'].includes(S.role)&&grantsOn(),ev=officer&&E.find(e=>e.active&&(S.role==='pres'||e.sec===S.lead));
+ mcode(){return handleCode(val('mCode'))},
+ scan(){if(v2On()&&S.role!=='vol')return memberScanModal();const officer=['lead','pres'].includes(S.role)&&grantsOn(),ev=officer&&E.find(e=>e.active&&(S.role==='pres'||e.sec===S.lead));
   if(ev)return A.scanopen({id:ev.id});if(grantsOn()&&S.role!=='vol')return A.myqr();toast('Scanning unlocks once you are an active member.')},
  statsretry(){LIVE.err='';loadStats()}, filter(d){S.filter=d.f;render()},
  certretry(){CERT.err='';render()}, exretry(){EXPORT.err='';EXPORT.key='';render()},
@@ -2006,6 +2007,39 @@ VIEW.member.friends=VIEW.lead.friends=VIEW.pres.friends=()=>modBox('friends',d=>
   ${d.incoming.length?`<section class="card stack"><h3>Requests for you</h3>${d.incoming.map(f=>friendCard(f,'in')).join('')}</section>`:''}
   <section class="card stack"><h3>Your friends${d.friends.length?` <span class="muted mono small">${d.friends.length}</span>`:''}</h3>${d.friends.map(f=>friendCard(f,'friend')).join('')||'<div class="empty"><b>No friends yet.</b><span>Scan a member\'s pass at the next event, or add their code above.</span></div>'}</section>
   ${d.outgoing.length?`<section class="stack"><h4 class="muted">Waiting for an answer</h4>${d.outgoing.map(f=>friendCard(f,'out')).join('')}</section>`:''}`);
+/* ---------- one scanner for everything (club v2): passes, friend codes, event posters, task codes ---------- */
+let MSCAN=null;
+const CODE_HANDLERS={}; /* filled by the event-join and task check-in modules: prefix -> async handler(text) */
+function stopMScan(){const s=MSCAN;MSCAN=null;if(!s||!s.inst)return;const i=s.inst;s.inst=null;
+  Promise.resolve().then(()=>i.isScanning?i.stop():null).then(()=>{try{i.clear()}catch(e){}}).catch(()=>{})}
+function mscanMsg(kind,html){const el=$('#mScanMsg');if(!el)return;el.className='scanmsg'+(kind?' '+kind:'');el.innerHTML=html}
+function memberScanModal(){closeModal();MSCAN={inst:null,busy:false,last:'',at:0};
+  const officer=['lead','pres'].includes(S.role)&&grantsOn(),evs=officer?E.filter(e=>e.active&&(S.role==='pres'||e.sec===S.lead)):[];
+  modal(`<div class="row between"><div><div class="eyebrow">Scan</div><h3>Point at a QR code</h3></div><button class="btn sm" data-act="cic">Close</button></div>
+   <div id="mReader" class="scanbox" aria-label="Camera view"></div>
+   <div id="mScanMsg" class="scanmsg" role="status" aria-live="polite">Starting the camera...</div>
+   <div class="row" style="gap:8px"><input type="text" id="mCode" autocomplete="off" autocapitalize="characters" maxlength="80" placeholder="Or type a friend code or task PIN" aria-label="Type a code" style="flex:1;min-width:0"><button class="btn" data-act="mcode">Go</button></div>
+   <p class="small muted">Reads member passes, friend codes, event posters and volunteer task codes.</p>
+   ${evs.length?`<div class="stack" style="gap:6px"><span class="navhead" style="padding:0">Officer: check members in at the door</span>${evs.map(e=>`<button class="menuitem" data-act="scanopen" data-id="${e.id}">${esc(e.t)}<span class="small muted">door scanner</span></button>`).join('')}</div>`:''}`);
+  mscanStart()}
+async function mscanStart(){
+  try{await needLib('scan')}catch(x){mscanMsg('bad','The camera scanner could not load. Type the code below instead.');return}
+  const s=MSCAN;if(!s||!$('#mReader'))return;const H=scanLib();let inst=null;
+  try{inst=new H('mReader',{verbose:false});s.inst=inst;
+    await inst.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>{const n=Math.floor(Math.min(w,h)*0.7);return{width:n,height:n}}},txt=>onMScan(txt),()=>{});
+    if(MSCAN!==s){try{await inst.stop();inst.clear()}catch(e){}return}
+    mscanMsg('','Camera ready. Hold the code inside the square.')}
+  catch(x){if(MSCAN===s){s.inst=null;mscanMsg('bad','The camera is not available. Allow camera access, or type the code below.')}}}
+function onMScan(text){const s=MSCAN;if(!s||s.busy)return;const now=Date.now();if(text===s.last&&now-s.at<4000)return;s.last=text;s.at=now;handleCode(text)}
+async function handleCode(raw){const s=MSCAN,txt=String(raw||'').trim();if(!txt)return;
+  if(s)s.busy=true;
+  try{
+    if(isBadge(txt)){const r=await api('/api/members/lookup?badge='+encodeURIComponent(txt));stopMScan();return profileModal(r)}
+    for(const [prefix,fn] of Object.entries(CODE_HANDLERS))if(txt.startsWith(prefix)||(prefix==='PIN'&&/^\d{6}$/.test(txt)))return await fn(txt);
+    if(/^[A-HJ-NP-Z2-9]{6}$/i.test(txt)){const r=await api('/api/members/lookup?code='+encodeURIComponent(txt.toUpperCase()));stopMScan();return profileModal(r)}
+    mscanMsg('bad','That code is not one of ours. Member passes, friend codes, event posters and task codes work here.')}
+  catch(x){if(!expired(x))mscanMsg(x.status===409?'warn':'bad',esc(x.message))}
+  finally{if(s)setTimeout(()=>{s.busy=false},800)}}
 /* the small profile card shown after a scan or a code lookup */
 function profileModal(r){const p=r.profile,st=r.me?'self':r.relation.state;
   const action=st==='self'?'<p class="muted small">This is your own pass.</p>':st==='friends'?'<span class="pill good">Friends</span>':st==='requested'?'<span class="pill">Request sent</span>'
