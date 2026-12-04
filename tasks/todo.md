@@ -59,7 +59,7 @@ Verify: `npm test` (dispatch per prefix via manual entry); fake-camera Chromium 
 - [ ] `POST /api/events/join {token}` → signup (`joined_via='qr'`, capacity + waiver rules), "My events" updates
 Verify: `npm test`. Size: S
 
-## [ ] T9 Volunteer tasks + rotating check-in
+## [x] T9 Volunteer tasks + rotating check-in
 - [ ] CRUD `POST/PATCH/DELETE /api/tasks` (division lead for own division, pres; optional event; hours 0.25–12; pending/auto; capacity)
 - [ ] `GET /api/tasks/:id/token` (officer): token + 6-digit PIN for the current 45 s window; projector view with countdown
 - [ ] `POST /api/tasks/checkin {token|pin, taskId}` → `hour_logs` + `task_checkins`; one per member per task; confirmation screen

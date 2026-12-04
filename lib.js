@@ -55,6 +55,28 @@ function badgeUser(token, now = Date.now()) {
   if (win !== w && win !== w - 1) return { error: 'expired' };
   return { uid };
 }
+// ---- volunteer task check-in (club v2): rotating 45 s code on the officer's screen ----
+// QR text "ICHT.<taskId>.<window>.<signature>" and, for the same window, a 6-digit PIN to type.
+const TASK_WINDOW_MS = 45000, OFFLINE_GRACE_MS = 20 * 60 * 1000;
+const taskWindow = (t = Date.now()) => Math.floor(t / TASK_WINDOW_MS);
+const taskSig = (id, win) => crypto.createHmac('sha256', qrSecret()).update(`task:${id}:${win}`).digest('base64url').slice(0, 16);
+const taskPin = (id, win) => String(crypto.createHmac('sha256', qrSecret()).update(`taskpin:${id}:${win}`).digest().readUInt32BE(0) % 1000000).padStart(6, '0');
+const taskToken = (id, now = Date.now()) => { const w = taskWindow(now); return `ICHT.${id}.${w}.${taskSig(id, w)}`; };
+const taskSecondsLeft = (now = Date.now()) => Math.max(1, Math.ceil(((taskWindow(now) + 1) * TASK_WINDOW_MS - now) / 1000));
+// Is this window acceptable now? Live scans: this window or the one before. Queued (offline) scans: any
+// past window that ended no more than 20 minutes ago. Never a future window.
+function taskWindowOk(win, { queued = false, now = Date.now() } = {}) {
+  const w = taskWindow(now);
+  if (win > w) return false;
+  if (win >= w - 1) return true;
+  return queued && (win + 1) * TASK_WINDOW_MS >= now - OFFLINE_GRACE_MS;
+}
+function taskTokenParse(token) {
+  const m = /^ICHT\.(\d{1,9})\.(\d{1,12})\.([A-Za-z0-9_-]{16})$/.exec(String(token == null ? '' : token).trim());
+  if (!m) return null;
+  const id = Number(m[1]), win = Number(m[2]);
+  return crypto.timingSafeEqual(Buffer.from(taskSig(id, win)), Buffer.from(m[3])) ? { taskId: id, win } : null;
+}
 const qrSecondsLeft = (now = Date.now()) => Math.max(1, Math.ceil(((qrWindow(now) + 1) * WINDOW_MS - now) / 1000));
 
 function distanceM(lat1, lng1, lat2, lng2) {
@@ -177,6 +199,7 @@ const normalizeLink = v => {
 module.exports = {
   SECTORS, VERIFY, GPS_RADIUS_M, toId, isStaff, lvl, round2, canManageSector,
   str, num, int, list, safeJson, qrWindow, qrCode, qrValid, qrSecondsLeft, badgeToken, badgeUser, distanceM,
+  TASK_WINDOW_MS, taskWindow, taskPin, taskToken, taskSecondsLeft, taskWindowOk, taskTokenParse,
   logHours, fetchAll, inBatches, hoursByUser, eventOut, hasGrantColumns, NEEDS_MIGRATION, hasV2Schema, NEEDS_V2, requireV2, currentTerm, DIVISION_NAME,
   isPres, canRunSector, SECTOR_LABEL, canTreasury, cents, normalizeLink,
 };

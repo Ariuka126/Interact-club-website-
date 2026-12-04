@@ -243,6 +243,66 @@ const row = (T, id) => T.users.find(u => u.id === id);
     t('a waiver event opens the waiver to sign instead', /Participation waiver/.test(mia.modal()) && /Zoo Day/.test(mia.modal()));
   }
 
+  /* ================= T9: volunteer tasks + rotating check-in ================= */
+  {
+    const { call, T } = world();
+    const K = require('./lib');
+    T.events.push({ id: 1, title: 'Spring Fair', sector: 'Events', hours: 3, capacity: 50, volunteer_slots: 0, type: 'in', verification: '[]', is_active: 1 });
+    const mk = (u, body) => call('POST', '/api/tasks', { user: row(T, u), body: { eventId: 1, title: 'Stage Setup', hours: 2, ...body } });
+    t('create: members and other divisions\' leads cannot', (await mk(4)).code === 403 && (await mk(7)).code === 403);
+    t('create: bad hours / title / mode refused', (await mk(3, { hours: 0 })).code === 400 && (await mk(3, { hours: 1.1 })).code === 400 && (await mk(3, { title: 'x' })).code === 400 && (await mk(3, { approvalMode: 'maybe' })).code === 400);
+    r = await mk(3, { capacity: 2 });
+    const task = r.json.task;
+    t('create: the Events lead makes "Stage Setup – 2 h" (pending approval, cap 2), audited', r.code === 201 && task.division === 'Events' && task.mode === 'pending' && T.audit_logs.some(a => a.action === 'task.create'), r.json);
+    const photo = (await mk(2, { title: 'Photography', hours: 1.5, division: 'Creative', approvalMode: 'auto' })).json.task;
+    t('token: members cannot see it; the lead gets a QR code + 6-digit PIN that last 45 s', (await call('GET', `/api/tasks/${task.id}/token`, { user: row(T, 4) })).code === 403 &&
+      (r = await call('GET', `/api/tasks/${task.id}/token`, { user: row(T, 3) }), r.code === 200 && /^ICHT\./.test(r.json.code) && /^\d{6}$/.test(r.json.pin) && r.json.expiresIn <= 45), r.json);
+    const ck = (u, body) => call('POST', '/api/tasks/checkin', { user: row(T, u), body });
+    r = await ck(4, { code: K.taskToken(task.id) });
+    t('check-in by QR: hours logged as pending for review, record kept', r.code === 201 && r.json.status === 'pending' && r.json.task.title === 'Stage Setup' &&
+      T.hour_logs.some(l => l.user_id === 4 && l.task_id === task.id && l.status === 'pending' && l.hours === 2 && l.day === 1000 + task.id && l.event_id === 1) && T.task_checkins.some(c => c.task_id === task.id && c.method === 'qr' && !c.offline), r.json);
+    t('a second check-in to the same task is refused', (r = await ck(4, { code: K.taskToken(task.id) }), r.code === 409 && r.json.duplicate === true));
+    t('anti-cheat: an expired code (2 minutes old) is refused', (await ck(5, { code: K.taskToken(task.id, Date.now() - 120000) })).code === 400);
+    t('anti-cheat: a forged code (task id changed) is refused', (await ck(5, { code: K.taskToken(task.id).replace(`ICHT.${task.id}.`, `ICHT.${photo.id}.`) })).code === 400);
+    const w = K.taskWindow();
+    t('PIN: the right 6 digits check you in; wrong digits do not', (await ck(7, { pin: '000000' === K.taskPin(task.id, w) ? '111111' : '000000' })).code === 400 && (r = await ck(7, { pin: K.taskPin(task.id, w) }), r.code === 201 && T.task_checkins.at(-1).method === 'pin'));
+    t('capacity: a third volunteer is turned away', (await ck(2, { code: K.taskToken(task.id) })).code === 409);
+    r = await ck(4, { code: K.taskToken(photo.id) });
+    t('auto-approve task: hours approved at once', r.code === 201 && r.json.status === 'approved' && T.hour_logs.some(l => l.task_id === photo.id && l.status === 'approved'));
+    r = await ck(5, { code: K.taskToken(photo.id, Date.now() - 10 * 60000), queued: true, scannedAt: new Date(Date.now() - 10 * 60000).toISOString() });
+    t('offline queue: a scan saved 10 min ago is accepted, but always waits for review', r.code === 201 && r.json.status === 'pending' && r.json.offline === true && T.task_checkins.some(c => c.user_id === 5 && c.offline && c.method === 'offline_qr'), r.json);
+    t('offline queue: older than 20 minutes is refused', (await ck(3, { code: K.taskToken(photo.id, Date.now() - 25 * 60000), queued: true })).code === 400);
+    t('volunteers cannot check in to tasks', (await ck(6, { code: K.taskToken(photo.id) })).code === 403);
+    await call('PATCH', `/api/tasks/${photo.id}`, { user: row(T, 2), body: { active: false } });
+    t('a closed task refuses check-ins and shows no code', (await ck(3, { code: K.taskToken(photo.id) })).code === 409 && (await call('GET', `/api/tasks/${photo.id}/token`, { user: row(T, 2) })).code === 409);
+    r = await call('GET', '/api/tasks', { user: row(T, 4), query: { eventId: 1 } });
+    t('list: tasks of the event with counts and my status', r.json.tasks.length === 2 && r.json.tasks[0].checkedIn === 2 && r.json.tasks[0].mine === true && r.json.tasks[0].canManage === false, r.json.tasks);
+    r = await call('GET', '/api/bootstrap', { user: row(T, 3) });
+    t('the Events lead sees the pending task hours in the normal approvals', r.json.logs.some(l => l.uid === 4 && l.status === 'pending' && l.eid === 1));
+  }
+
+  /* T9 screens */
+  {
+    const { call, T, app } = world();
+    const K = require('./lib');
+    T.events.push({ id: 1, title: 'Spring Fair', sector: 'Events', hours: 3, capacity: 50, volunteer_slots: 0, type: 'in', verification: '[]', is_active: 1 });
+    const lee = await openAs(app, T, row(T, 3)); await lee.go('lead', 'events');
+    t('officer events show a Tasks button', /data-act="vtfor" data-id="1">Tasks/.test(lee.app()));
+    await lee.act('vtfor', { id: '1' });
+    t('task manager: empty list and a New task form', /No tasks yet/.test(lee.modal()) && /id="tk-t"/.test(lee.modal()));
+    lee.setVal('tk-t', 'Registration Desk'); lee.setVal('tk-h', '2'); lee.setVal('tk-d', 'Events'); lee.setVal('tk-m', 'pending'); await lee.act('vtadd', { e: '1' });
+    t('adding a task lists it with Show code', /Task added: Registration Desk/.test(lee.toast()) && /Registration Desk/.test(lee.modal()) && /data-act="vtproj"/.test(lee.modal()), lee.toast());
+    const id = T.volunteer_tasks[0].id;
+    await lee.act('vtproj', { id: String(id) });
+    t('projector: PIN and title filled from the live code', lee.el('#tpPin').textContent === K.taskPin(id, K.taskWindow()) && lee.el('#tpTitle').textContent === 'Registration Desk');
+    const mia = await openAs(app, T, row(T, 4)); await mia.act('scan'); mia.setVal('mCode', K.taskPin(id, K.taskWindow())); await mia.act('mcode');
+    t('member types the PIN: confirmation screen, pending, toast', /Checked into Registration Desk/.test(mia.modal()) && /Waiting for your Sector Head/.test(mia.modal()) && /Checked into Registration Desk/.test(mia.toast()));
+    await mia.act('cic'); await mia.go('member', 'home');
+    t('my logs name the task; the event\'s own check-in is unaffected', /Registration Desk · Spring Fair/.test(mia.text()));
+    await mia.go('member', 'events');
+    t('the event card still offers its own check-in', /data-act="signup" data-id="1"|data-act="ci" data-id="1"/.test(mia.app()));
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('CRASH', e && e.stack || e); process.exit(1); });

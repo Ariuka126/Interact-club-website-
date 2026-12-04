@@ -384,6 +384,12 @@ a{color:var(--link);text-decoration-color:rgba(0,93,170,.3)} a:hover{color:var(-
 .hubcols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .initials{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font:600 10px/1 var(--f-body);vertical-align:middle}
 @media(max-width:900px){.divgrid{grid-template-columns:1fr;gap:14px}.divlist{position:static;flex-direction:row;overflow-x:auto;scrollbar-width:none}.divitem{flex:none;width:auto;min-width:170px}.hubcols{grid-template-columns:1fr}}
+/* tasks */
+.tform{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.pin{font-size:15px;color:var(--muted)} .pin b{font-size:34px;letter-spacing:.2em;color:var(--ink);margin-left:8px}
+.done{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:12px 0}
+.tick{width:64px;height:64px;border-radius:50%;background:var(--good-soft);position:relative}
+.tick::after{content:"";position:absolute;left:23px;top:15px;width:14px;height:26px;border:solid var(--good);border-width:0 4px 4px 0;transform:rotate(45deg)}
 /* join poster */
 .poster{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:16px 8px}
 .poster h2{font-size:clamp(26px,4vw,40px)}
@@ -749,14 +755,15 @@ const nameOf=id=>{const m=P(id);return m?m.name:'Former member'};
 
 /* Turn the server's answer into the shapes the screens use. All ids become strings. */
 function adopt(d){
-  ME=String(d.me.id);DATA.features=d.features||{};DATA.term=d.term||null;DATA.divisions=d.divisions||[];DATA.myDivs=(d.myDivisions||[]);
+  ME=String(d.me.id);DATA.features=d.features||{};DATA.term=d.term||null;DATA.divisions=d.divisions||[];DATA.myDivs=(d.myDivisions||[]);DATA.unread=d.unread||{};
+  DATA.tasks=new Map((d.tasks||[]).map(x=>[String(x.id),x]));
   M=d.members.map(m=>({id:String(m.id),name:m.name,role:m.role,st:ST_OF[m.role]||'active',sec:m.sector||'',in:m.in||0,out:m.out||0,req:!!m.req}));
   E=d.events.map(e=>({id:String(e.id),t:e.title,sec:e.sector,h:e.hours,cap:e.capacity,loc:e.location,date:e.dateLabel,type:e.type,v:e.verification,
     shifts:e.shifts||undefined,points:e.points||undefined,days:e.days>1?e.days:undefined,waiver:!!e.waiver,setup:!!e.setup,vol:e.volunteerSlots,
     active:!!e.active,lat:e.lat,lng:e.lng,signups:e.signups.map(s=>({m:String(s.u),shift:s.shift})),vsign:e.vsign.map(String)}));
   const ev=new Map(E.map(e=>[e.id,e]));
   L=d.logs.filter(l=>ev.has(String(l.eid))).map(l=>{const e=ev.get(String(l.eid));
-    return{id:String(l.id),mid:String(l.uid),eid:String(l.eid),h:l.hours,day:e.days?l.day:undefined,status:l.status,ts:Date.parse(l.ts),
+    return{id:String(l.id),mid:String(l.uid),eid:String(l.eid),h:l.hours,day:e.days&&!l.task?l.day:undefined,task:l.task?String(l.task):null,status:l.status,ts:Date.parse(l.ts),
       ph:l.hasPhoto?'/api/hours/'+l.id+'/photo':null,link:l.link||null,ot:l.ot?{hrs:l.ot.hrs,reason:l.ot.reason,status:l.ot.status,proof:l.ot.proof}:null,
       fl:!!l.flagged,feed:!!l.feed,cheer:l.cheers.map(String),cm:l.comments}});
   GR=d.logs.filter(l=>l.grant&&l.grant.type==='manual_president_grant'&&String(l.uid)===ME).map(l=>({id:String(l.id),grant:true,h:l.hours,status:l.status,
@@ -890,7 +897,7 @@ function render(){
 
 function evCard(e,mode){
   const s=mode==='vol'?null:mySign(e,ME);
-  const mine=L.filter(l=>l.mid===ME&&l.eid===e.id);
+  const mine=L.filter(l=>l.mid===ME&&l.eid===e.id&&!l.task); /* volunteer-task hours are not event check-in days */
   const full=e.signups.length>=e.cap;
   const vOpen=e.vol-e.vsign.length;
   let act='';
@@ -938,7 +945,7 @@ function certHtml(id){
     <div class="sigs">${sigs}</div>
     <p class="certid">No. ${certId} · Issued ${now.toLocaleDateString('en-GB',{year:'numeric',month:'long',day:'numeric'})}</p></div>`}
 
-function logRow(l){const e=EV(l.eid)||{t:'Removed event'};const st={pending:'warn',approved:'good',rejected:'bad'}[l.status];
+function logRow(l){const e0=EV(l.eid)||{t:'Removed event'},tk=l.task&&DATA.tasks&&DATA.tasks.get(l.task),e=tk?{t:tk.title+' · '+e0.t}:e0;const st={pending:'warn',approved:'good',rejected:'bad'}[l.status];
   return`<div class="row between flat"><div style="min-width:0"><b>${esc(e.t)}${l.day?`, day ${l.day}`:''}</b><div class="small muted">${fmt(l.ts)}${l.ot?` · overtime +${f1(l.ot.hrs)} h (${l.ot.status})`:''}</div></div><div class="row"><span class="mono">${f1(l.h)} h</span><span class="pill ${st}">${l.status}</span></div></div>`}
 
 const VIEW={member:{},vol:{},lead:{},pres:{}};
@@ -1010,7 +1017,7 @@ VIEW.lead.events=()=>{
    <div class="row"><label class="ck"><input type="checkbox" id="nf-g" checked>GPS 200 m</label><label class="ck"><input type="checkbox" id="nf-q" checked>Live code</label><label class="ck"><input type="checkbox" id="nf-s" checked>Live photo</label><label class="ck"><input type="checkbox" id="nf-k">Work link</label><label class="ck"><input type="checkbox" id="nf-w">Waiver</label><label class="ck"><input type="checkbox" id="nf-u">Setup / teardown</label></div>
    <div class="row"><button class="btn" data-act="nfloc">Use my current location as the venue</button><span id="nfpos" class="small muted">${S.nfPos?'Venue location set ✓':'Not set. Needed for GPS check-in.'}</span></div>
    <div><button class="btn pri" data-act="newev">Publish event</button></div></section>
-  <h3>${SL(S.lead)} events</h3><div class="grid">${mine.map(e=>`<div class="stack">${evCard(e,'lead')}<div class="row">${e.active&&grantsOn()?`<button class="btn sm pri" data-act="scanopen" data-id="${e.id}">Scan QR Check-In</button>`:''}${v2On()?`<button class="btn sm" data-act="joinqr" data-id="${e.id}">Join QR</button>`:''}<button class="btn sm" data-act="evactive" data-id="${e.id}">${e.active?'Mark inactive':'Mark active'}</button><button class="btn sm bad" data-act="evdelete" data-id="${e.id}">Delete</button></div></div>`).join('')||`<div class="empty"><b>No ${SL(S.lead)} events yet.</b><span>Publish the first one above.</span></div>`}</div>`};
+  <h3>${SL(S.lead)} events</h3><div class="grid">${mine.map(e=>`<div class="stack">${evCard(e,'lead')}<div class="row">${e.active&&grantsOn()?`<button class="btn sm pri" data-act="scanopen" data-id="${e.id}">Scan QR Check-In</button>`:''}${v2On()?`<button class="btn sm" data-act="joinqr" data-id="${e.id}">Join QR</button><button class="btn sm" data-act="vtfor" data-id="${e.id}">Tasks</button>`:''}<button class="btn sm" data-act="evactive" data-id="${e.id}">${e.active?'Mark inactive':'Mark active'}</button><button class="btn sm bad" data-act="evdelete" data-id="${e.id}">Delete</button></div></div>`).join('')||`<div class="empty"><b>No ${SL(S.lead)} events yet.</b><span>Publish the first one above.</span></div>`}</div>`};
 
 VIEW.lead.qr=()=>{
   const mine=E.filter(e=>e.sec===S.lead&&e.v.includes('qr'));
@@ -1180,6 +1187,11 @@ const A={
  /* Scan: officers open the door scanner for the first active event; members show their live badge (one scanner for everything arrives with T7) */
  mcode(){return handleCode(val('mCode'))},
  joinqr(d){return joinPoster(d.id)},
+ vtfor(d){return tasksModal(d.id)},
+ vtproj(d){return taskProjector(d.id)},
+ async vtadd(d){const body={eventId:Number(d.e),title:val('tk-t').trim(),hours:Number(val('tk-h')),division:val('tk-d'),approvalMode:val('tk-m'),capacity:val('tk-c')||undefined};
+  try{const r=await api('/api/tasks','POST',body);toast('Task added: '+r.task.title);await tasksModal(d.e)}catch(x){if(!expired(x))toast(x.message)}},
+ async vtactive(d){try{await api('/api/tasks/'+d.id,'PATCH',{active:d.on==='1'});toast(d.on==='1'?'Task reopened':'Task closed');await tasksModal(d.e)}catch(x){if(!expired(x))toast(x.message)}},
  posterfull(){const p=$('#joinPoster');if(p&&p.requestFullscreen)p.requestFullscreen().catch(()=>{})},
  posterprint(){window.print()},
  scan(){if(v2On()&&S.role!=='vol')return memberScanModal();const officer=['lead','pres'].includes(S.role)&&grantsOn(),ev=officer&&E.find(e=>e.active&&(S.role==='pres'||e.sec===S.lead));
@@ -2021,7 +2033,8 @@ VIEW.member.friends=VIEW.lead.friends=VIEW.pres.friends=()=>modBox('friends',d=>
   ${d.outgoing.length?`<section class="stack"><h4 class="muted">Waiting for an answer</h4>${d.outgoing.map(f=>friendCard(f,'out')).join('')}</section>`:''}`);
 /* ---------- one scanner for everything (club v2): passes, friend codes, event posters, task codes ---------- */
 let MSCAN=null;
-const CODE_HANDLERS={}; /* filled by the event-join and task check-in modules: prefix -> async handler(text) */
+const CODE_HANDLERS={};
+function queueScan(){return false} /* replaced by the offline queue (T10) */ /* filled by the event-join and task check-in modules: prefix -> async handler(text) */
 function stopMScan(){const s=MSCAN;MSCAN=null;if(!s||!s.inst)return;const i=s.inst;s.inst=null;
   Promise.resolve().then(()=>i.isScanning?i.stop():null).then(()=>{try{i.clear()}catch(e){}}).catch(()=>{})}
 function mscanMsg(kind,html){const el=$('#mScanMsg');if(!el)return;el.className='scanmsg'+(kind?' '+kind:'');el.innerHTML=html}
@@ -2067,6 +2080,48 @@ async function joinPoster(id){
     <p class="posterhint">Open the club app, tap <b>Scan</b>, point here to join.</p><p class="small muted">Joining signs you up. Hours are logged when you check in on the day.</p></div>`,true);
   try{await needLib('qr')}catch(x){const b=$('#posterQr');if(b)b.textContent='Could not load the QR generator.';return}
   const b=$('#posterQr');if(b){b.innerHTML='';new QRCode(b,{text:r.code,width:320,height:320,colorDark:'#1A1915',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}}
+/* ---------- volunteer tasks (club v2): manager, rotating projector, member check-in ---------- */
+const TPROJ={id:null,exp:0,busy:false,code:null};
+async function tasksModal(eventId){const e=EV(eventId);let d;
+  try{d=await api('/api/tasks?eventId='+eventId)}catch(x){if(!expired(x))toast(x.message);return}
+  modal(`<div class="row between"><div><div class="eyebrow">Volunteer tasks</div><h3>${esc(e?e.t:'Event')}</h3></div><button class="btn sm" data-act="cic">Close</button></div>
+   <div class="stack" style="gap:2px">${d.tasks.map(x=>`<div class="row between flat"><div style="min-width:0"><b>${esc(x.title)}</b> <span class="mono small">${f1(x.hours)} h</span>
+     <div class="small muted">${esc(SL(x.division))} · ${x.mode==='auto'?'approved automatically':'Sector Head approves'} · ${x.checkedIn}${x.capacity?' / '+x.capacity:''} checked in${x.active?'':' · closed'}</div></div>
+     ${x.canManage?`<span class="row" style="gap:6px">${x.active?`<button class="btn sm pri" data-act="vtproj" data-id="${x.id}">Show code</button>`:''}<button class="btn sm" data-act="vtactive" data-id="${x.id}" data-e="${eventId}" data-on="${x.active?'0':'1'}">${x.active?'Close':'Reopen'}</button></span>`:''}</div>`).join('')
+     ||'<p class="muted small">No tasks yet. Add the jobs volunteers will do at this event.</p>'}</div>
+   <div class="tform"><h4>New task</h4><div class="grid" style="gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+    <label style="grid-column:1/-1">Task<input type="text" id="tk-t" maxlength="80" placeholder="e.g. Stage Setup"></label>
+    <label>Hours<input type="number" id="tk-h" min="0.25" max="12" step="0.25" value="1"></label>
+    <label>Division<select id="tk-d">${SECT.map(s=>`<option value="${s}" ${e&&e.sec===s?'selected':''}>${esc(SL(s))}</option>`).join('')}</select></label>
+    <label>Approval<select id="tk-m"><option value="pending">Sector Head approves</option><option value="auto">Approve automatically</option></select></label>
+    <label>Places (optional)<input type="number" id="tk-c" min="1" max="500" placeholder="No limit"></label></div>
+    <div><button class="btn pri" data-act="vtadd" data-e="${eventId}">Add task</button></div></div>`)}
+async function taskProjector(id){TPROJ.id=String(id);TPROJ.exp=0;TPROJ.code=null;
+  modal(`<div class="row between noprint"><span class="eyebrow">Task check-in · changes every 45 seconds</span><span class="row" style="gap:6px"><button class="btn sm" data-act="posterfull">Full screen</button><button class="btn sm" data-act="cic">Close</button></span></div>
+   <div id="joinPoster" class="poster"><p class="kicker">Scan to check in</p><h2 id="tpTitle">…</h2><p class="mono" id="tpHours"></p>
+    <div id="taskQr" class="qrimg big"></div><p class="pin">PIN <b class="mono" id="tpPin">······</b></p>
+    <div class="badgebar" style="width:min(70vw,320px)"><i id="tpBar"></i></div><p class="small muted" id="tpNote">Screenshots stop working within a minute.</p></div>`,true);
+  try{await needLib('qr')}catch(x){}
+  await taskTokenFetch()}
+async function taskTokenFetch(){if(TPROJ.busy||!$('#taskQr'))return;TPROJ.busy=true;
+  try{const r=await api('/api/tasks/'+TPROJ.id+'/token');TPROJ.exp=Date.now()+r.expiresIn*1000;
+    const t1=$('#tpTitle');if(t1)t1.textContent=r.title;const h=$('#tpHours');if(h)h.textContent=f1(r.hours)+' h · '+(r.mode==='auto'?'approved automatically':'Sector Head approves');
+    const p=$('#tpPin');if(p)p.textContent=r.pin;const b=$('#taskQr');
+    if(b&&typeof QRCode!=='undefined'){if(TPROJ.qr&&b.firstChild&&TPROJ.code)TPROJ.qr.makeCode(r.code);else{b.innerHTML='';TPROJ.qr=new QRCode(b,{text:r.code,width:320,height:320,colorDark:'#1A1915',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}}
+    TPROJ.code=r.code}
+  catch(x){TPROJ.exp=Date.now()+5000;if(!expired(x)){const n=$('#tpNote');if(n)n.textContent=x.message}}
+  TPROJ.busy=false}
+setInterval(()=>{if(!$('#taskQr'))return;const left=Math.max(0,(TPROJ.exp-Date.now())/1000),bar=$('#tpBar');if(bar)bar.style.width=Math.min(100,left/45*100)+'%';if(Date.now()>=TPROJ.exp-1200)taskTokenFetch()},500);
+async function taskCheckin(body){
+  try{const r=await api('/api/tasks/checkin','POST',body);stopMScan();checkinDone(r);try{await reload();render()}catch(e){}}
+  catch(x){if(expired(x))return;if(!x.status&&queueScan('task',body))return; /* no network: kept for later (offline queue) */
+    mscanMsg(x.status===409?'warn':'bad',esc(x.message))}}
+function checkinDone(r){toast('Checked into '+r.task.title);
+  modal(`<div class="done"><div class="tick" aria-hidden="true"></div><h3>Checked into ${esc(r.task.title)}</h3><p class="mono">+${f1(r.task.hours)} h · ${esc(r.task.event)}</p>
+   <p>${r.status==='approved'?'<span class="pill good">Approved</span>':'<span class="pill warn">Waiting for your Sector Head</span>'}${r.offline?' <span class="pill">Sent after Wi-Fi came back</span>':''}</p>
+   <button class="btn pri" data-act="cic">Done</button></div>`)}
+CODE_HANDLERS['ICHT.']=txt=>taskCheckin({code:txt});
+CODE_HANDLERS.PIN=txt=>taskCheckin({pin:txt});
 /* the small profile card shown after a scan or a code lookup */
 function profileModal(r){const p=r.profile,st=r.me?'self':r.relation.state;
   const action=st==='self'?'<p class="muted small">This is your own pass.</p>':st==='friends'?'<span class="pill good">Friends</span>':st==='requested'?'<span class="pill">Request sent</span>'

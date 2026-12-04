@@ -91,6 +91,7 @@ app.use('/api', require('./vault'));
 app.use('/api', require('./terms'));
 app.use('/api', require('./divisions'));
 app.use('/api', require('./friends'));
+app.use('/api', require('./tasks'));
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 // Only the public/ folder is served statically

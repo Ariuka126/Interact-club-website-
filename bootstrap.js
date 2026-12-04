@@ -16,9 +16,9 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
     const staff = K.isStaff(u), lead = u.role === 'lead', memberUp = u.role !== 'volunteer';
     const seesAll = staff || lead; // may see everyone's hour totals
     const g = await K.hasGrantColumns(sb); // false until 006_hour_grants.sql has run: the app still loads, without grants
-    const LOG_COLS = g ? BASE_COLS + ', grant_type, grant_reason, grant_date' : BASE_COLS;
     // club v2 (007): current term, the four divisions and the ones I belong to this term
     const v2 = await K.hasV2Schema(sb);
+    const LOG_COLS = (g ? BASE_COLS + ', grant_type, grant_reason, grant_date' : BASE_COLS) + (v2 ? ', task_id' : '');
     let v2data = {};
     if (v2) {
       const term = await K.currentTerm(sb);
@@ -27,7 +27,8 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
         term ? K.fetchAll(() => sb.from('division_members').select('id, division_key, role').eq('user_id', u.id).eq('term_id', term.id).order('id')) : [],
       ]);
       v2data = { term, divisions: divs, myDivisions: mine.map(m => m.division_key), myLeads: mine.filter(m => m.role === 'lead').map(m => m.division_key),
-        unread: term ? await require('./divisions').unreadFor(sb, u, term.id) : {} };
+        unread: term ? await require('./divisions').unreadFor(sb, u, term.id) : {},
+        tasks: (await K.fetchAll(() => sb.from('volunteer_tasks').select('id, event_id, title, hours').order('id'))).map(x => ({ id: x.id, eventId: x.event_id, title: x.title, hours: x.hours })) };
     }
 
     const [users, events, signups, approved] = await Promise.all([
@@ -94,7 +95,7 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
       }),
       events: events.map(e => K.eventOut(e, signupsByEvent.get(e.id) || [])),
       logs: logs.map(l => ({
-        id: l.id, uid: l.user_id, eid: l.event_id, hours: l.hours, day: l.day, status: l.status,
+        id: l.id, uid: l.user_id, eid: l.event_id, hours: l.hours, day: l.day, status: l.status, task: l.task_id || null,
         link: l.work_link, hasPhoto: withPhoto.has(l.id), ts: l.created_at,
         feed: l.status === 'approved' && !l.flagged && !l.grant_type, // shown in the club feed (a flagged post stays out, without saying why)
         // officer-created hours: a President's manual grant (no event) or a QR check-in at the door
