@@ -384,6 +384,14 @@ a{color:var(--link);text-decoration-color:rgba(0,93,170,.3)} a:hover{color:var(-
 .hubcols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .initials{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font:600 10px/1 var(--f-body);vertical-align:middle}
 @media(max-width:900px){.divgrid{grid-template-columns:1fr;gap:14px}.divlist{position:static;flex-direction:row;overflow-x:auto;scrollbar-width:none}.divitem{flex:none;width:auto;min-width:170px}.hubcols{grid-template-columns:1fr}}
+/* friends */
+.fadd label{display:flex;flex-direction:column;gap:6px;max-width:420px}
+.fcard .chips{margin-top:4px}
+.initials.big{width:36px;height:36px;font-size:12px}
+.initials.huge{width:64px;height:64px;font-size:20px}
+.pcard{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:8px 0 4px}
+.friendcode{text-align:center;font-size:13px;color:var(--muted)}
+.friendcode b{font-size:18px;letter-spacing:.18em;color:var(--ink);margin-left:6px}
 /* chat */
 .chat{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;position:relative}
 .pins{background:var(--gold-soft);border-radius:10px;padding:10px 12px;font-size:13px}
@@ -825,12 +833,12 @@ const TAB_GROUP={center:'dash',home:'dash',feed:'dash',vault:'dash',status:'pass
   div:'div',roles:'div',sroles:'div',sector:'div',tasks:'div',feedback:'div',
   events:'events',propose:'events',props:'events',qr:'events',roll:'events',attend:'events',
   review:'roster',over:'roster',roster:'roster',treasury:'roster',audit:'roster',inbox:'roster',export:'roster',certs:'roster',
-  cert:'pass'};
+  cert:'pass',friends:'pass'};
 /* The Finance Head also gets the Treasury. Admin accounts are outside the money, audit, roll-call and feedback tools, so those tabs are not shown to them. */
 const v2On=()=>!!(DATA.features&&DATA.features.v2&&DATA.term);
 function tabsFor(r){
   let t=TABS[r].slice();
-  if(v2On()&&r!=='vol')t.splice(1,0,['div','Divisions']);
+  if(v2On()&&r!=='vol'){t.splice(1,0,['div','Divisions']);t.push(['friends','Friends'])}
   if(r==='lead'&&S.user.role==='lead'&&S.user.sector==='Finance')t.splice(t.length-1,0,['treasury','Treasury']);
   if(S.user.role==='admin'){const hide=r==='pres'?['props','treasury','attend','audit','inbox']:r==='lead'?['roll','sroles']:[];t=t.filter(x=>!hide.includes(x[0]))}
   return t}
@@ -1540,6 +1548,7 @@ function needs(){
     case'member:tasks':case'lead:tasks':{const id=taskEvent();return id?[['tasks:'+id,'/api/events/'+id+'/tasks']]:[]}
     case'pres:inbox':return[['inbox','/api/feedback']];
     case'member:div':case'lead:div':case'pres:div':return[['divs','/api/divisions']];
+    case'member:friends':case'lead:friends':case'pres:friends':return[['friends','/api/friends']];
     case'member:vault':case'lead:vault':case'pres:vault':return[['vault','/api/vault'+(real==='pres'?'?all=1':'')]];
     case'pres:over':return real==='pres'?[['decided','/api/hours/decided']]:[];
   }
@@ -1901,7 +1910,8 @@ async function scanCheckin(who,text,walkIn){const s=SCAN;if(!s||s.busy)return;s.
 
 /* badge: fetch a fresh code shortly before the current one expires, while the dialog is open */
 async function badgeFetch(){if(BADGE_S.busy||!$('#myQr'))return;BADGE_S.busy=true;
-  try{const r=await api('/api/badge');BADGE_S.token=r.token;BADGE_S.exp=Date.now()+r.expiresIn*1000;BADGE_S.err=''}
+  try{const r=v2On()?await api('/api/me/pass'):await api('/api/badge');BADGE_S.token=r.badge||r.token;BADGE_S.exp=Date.now()+r.expiresIn*1000;BADGE_S.err='';
+    if(r.code){const c=$('#myCode');if(c)c.textContent=r.code}}
   catch(x){BADGE_S.busy=false;if(expired(x))return;BADGE_S.err=x.message;BADGE_S.exp=Date.now()+5000}
   BADGE_S.busy=false;badgePaint(true)}
 function badgePaint(fresh){const box=$('#myQr');if(!box)return;const msg=$('#myQrMsg'),bar=$('#myQrBar');
@@ -1982,6 +1992,29 @@ function markRead(){const k=CHAT.key,last=CHAT.msgs.length?CHAT.msgs[CHAT.msgs.l
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target&&e.target.id==='chatIn'){e.preventDefault();A.chatsend()}});
 VIEW.member.div=divisionsView;VIEW.lead.div=divisionsView;VIEW.pres.div=divisionsView;
 
+/* ---------- Friends (club v2): pass, code, requests, list ---------- */
+function friendCard(f,kind){
+  const meta=[f.level,...(kind==='friend'?f.sharedDivisions:f.divisions)].map(x=>`<span class="chip">${esc(x)}</span>`).join('');
+  const btns=kind==='in'?`<button class="btn sm pri" data-act="frresp" data-id="${f.friendshipId}" data-a="accept">Accept</button><button class="btn sm" data-act="frresp" data-id="${f.friendshipId}" data-a="decline">Decline</button>`
+    :kind==='out'?`<button class="btn sm" data-act="frdel" data-id="${f.friendshipId}">Cancel</button>`:`<button class="btn sm" data-act="frdel" data-id="${f.friendshipId}">Remove</button>`;
+  return`<div class="row between flat fcard"><div class="row" style="gap:12px;min-width:0"><span class="initials big" aria-hidden="true">${esc(initialsOf(f.name))}</span>
+   <div style="min-width:0"><b>${esc(f.name)}</b><div class="chips">${meta}</div>${kind==='friend'&&f.mutualEvents.length?`<p class="small muted">Both at: ${f.mutualEvents.map(esc).join(', ')}</p>`:''}</div></div><div class="row" style="gap:6px">${btns}</div></div>`}
+VIEW.member.friends=VIEW.lead.friends=VIEW.pres.friends=()=>modBox('friends',d=>`
+  <div class="row between sechead"><div><div class="eyebrow">My Passport</div><h2>Friends</h2></div><button class="btn" data-act="myqr">My pass</button></div>
+  <div class="fadd"><label>Add by friend code<span class="row" style="gap:8px"><input type="text" id="fcode" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="e.g. K7RM2Q" style="max-width:180px;text-transform:uppercase"><button class="btn pri" data-act="frfind">Find</button></span></label>
+   <p class="small muted">Your code is <b class="mono">${esc(d.code)}</b>. Or tap Scan and point at a friend's pass.</p></div>
+  ${d.incoming.length?`<section class="card stack"><h3>Requests for you</h3>${d.incoming.map(f=>friendCard(f,'in')).join('')}</section>`:''}
+  <section class="card stack"><h3>Your friends${d.friends.length?` <span class="muted mono small">${d.friends.length}</span>`:''}</h3>${d.friends.map(f=>friendCard(f,'friend')).join('')||'<div class="empty"><b>No friends yet.</b><span>Scan a member\'s pass at the next event, or add their code above.</span></div>'}</section>
+  ${d.outgoing.length?`<section class="stack"><h4 class="muted">Waiting for an answer</h4>${d.outgoing.map(f=>friendCard(f,'out')).join('')}</section>`:''}`);
+/* the small profile card shown after a scan or a code lookup */
+function profileModal(r){const p=r.profile,st=r.me?'self':r.relation.state;
+  const action=st==='self'?'<p class="muted small">This is your own pass.</p>':st==='friends'?'<span class="pill good">Friends</span>':st==='requested'?'<span class="pill">Request sent</span>'
+    :st==='incoming'?`<button class="btn pri" data-act="fradd" data-u="${p.id}">Accept friend request</button>`:`<button class="btn pri" data-act="fradd" data-u="${p.id}">Add friend</button>`;
+  modal(`<div class="row between"><span class="eyebrow">Member</span><button class="btn sm" data-act="cic">Close</button></div>
+   <div class="pcard"><span class="initials huge" aria-hidden="true">${esc(initialsOf(p.name))}</span><h3>${esc(p.name)}</h3>
+    <div class="chips" style="justify-content:center"><span class="pill gold">${esc(p.level)} · ${esc(LV[+p.level.slice(1)-1]||'')}</span>${p.divisions.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>
+    <div style="margin-top:10px">${action}</div></div>`)}
+
 /* ---------- header menus: "More" pages and the account menu ---------- */
 const MENU_TOGGLES=['more','acct'];
 const openMenu=()=>document.querySelector&&document.querySelector('#app .menu:not([hidden])');
@@ -2005,6 +2038,11 @@ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener(
 Object.assign(A,{
  more(d,btn){menuToggle(btn)},
  divsel(d){S.div=d.k;render()},
+ async frfind(){const c=val('fcode').trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{6}$/.test(c))return toast('A friend code is 6 letters and numbers');
+  try{profileModal(await api('/api/members/lookup?code='+encodeURIComponent(c)))}catch(x){if(!expired(x))toast(x.message)}},
+ async fradd(d){try{const r=await api('/api/friends','POST',{userId:Number(d.u)});closeModal();toast(r.state==='friends'?'You and '+r.name+' are now friends':'Friend request sent to '+r.name);refetch('friends')}catch(x){if(!expired(x))toast(x.message)}},
+ frresp(d){return api('/api/friends/'+d.id+'/'+d.a,'POST').then(()=>{toast(d.a==='accept'?'Friend added':'Request declined');refetch('friends')},x=>toast(x.message))},
+ frdel(d){if(!confirm('Remove this friend?'))return;return api('/api/friends/'+d.id,'DELETE').then(()=>{toast('Removed');refetch('friends')},x=>toast(x.message))},
  async chatsend(){const i=$('#chatIn'),body=i?String(i.value).trim():'',k=CHAT.key;if(!body||!k)return;
   try{const r=await api('/api/divisions/'+k+'/messages','POST',{body});i.value='';
    if(CHAT.key===k&&!CHAT.msgs.some(x=>x.id===r.message.id)){CHAT.msgs.push(r.message);paintChat()}chatToBottom();markRead()}
@@ -2038,6 +2076,7 @@ Object.assign(A,{
    <div class="qrbadge"><div id="myQr" class="qrimg" aria-label="Your check-in QR code"></div>
    <div class="badgebar"><i id="myQrBar"></i></div></div>
    <p class="small muted" id="myQrMsg" style="text-align:center" aria-live="polite">Loading your code...</p>
+   ${v2On()?'<p class="friendcode">Friend code <b class="mono" id="myCode">······</b></p>':''}
    <p class="small muted" style="text-align:center">Show this on your phone at the event door. It changes every 30 seconds, so a screenshot or printout will not work.</p>`);
   try{await needLib('qr')}catch(x){const el=$('#myQrMsg');if(el)el.textContent='Could not load the QR generator. Check the connection and try again.'}
   await badgeFetch()},

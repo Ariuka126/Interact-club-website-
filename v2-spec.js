@@ -53,10 +53,10 @@ const row = (T, id) => T.users.find(u => u.id === id);
     const mia = await openAs(app, T, row(T, 4));
     t('bottom bar (member): Home, Divisions, Scan, Events, Passport go to real pages', bb(mia).join() === 'Home:home,Divisions:div,Scan:scan,Events:events,Passport:cert', bb(mia));
     const pat = await openAs(app, T, row(T, 2)); await pat.go('pres', 'center');
-    t('bottom bar (President): groups without pages open All pages instead', bb(pat).join() === 'Home:center,Divisions:div,Scan:scan,Events:props,Passport:pages', bb(pat));
+    t('bottom bar (President): groups without pages open All pages instead', bb(pat).join() === 'Home:center,Divisions:div,Scan:scan,Events:props,Passport:friends', bb(pat));
     await pat.act('pages');
     const listed = [...pat.modal().matchAll(/data-act="tab" data-t="(\w+)"/g)].map(m => m[1]);
-    t('All pages sheet lists every page of the view, grouped', /All pages/.test(pat.modal()) && listed.length === 12 && /navhead">Roster &amp; Approvals/.test(pat.modal()), listed);
+    t('All pages sheet lists every page of the view, grouped', /All pages/.test(pat.modal()) && listed.length === 13 && /navhead">Roster &amp; Approvals/.test(pat.modal()), listed);
     await pat.act('tab', { t: 'audit' });
     t('choosing a page closes the sheet and opens it', pat.modal() === '' && pat.X.S.tab.pres === 'audit');
     t('the shell keeps the sidebar nav for wide screens', /<nav class="tabs" role="tablist">/.test(pat.app()) && /class="pagesbtn" data-act="pages"/.test(pat.app()));
@@ -139,6 +139,51 @@ const row = (T, id) => T.users.find(u => u.id === id);
     t('sending from the composer saves the message', T.division_messages.some(m => m.body === 'On my way' && m.user_id === 4));
     await mia.act('divsel', { k: 'Creative' });
     t('a division I am not in shows no chat, just an invitation to join', !/id="chatIn"/.test(mia.app()) && /to read and post in its chat/.test(mia.text()));
+  }
+
+  /* ================= T6: member pass + friends ================= */
+  {
+    const { call, T } = world();
+    const K = require('./lib');
+    r = await call('GET', '/api/me/pass', { user: row(T, 4) });
+    const code = r.json.code;
+    t('pass: a 6-character friend code (no look-alike letters) and a live badge', r.code === 200 && /^[A-HJ-NP-Z2-9]{6}$/.test(code) && /^ICH1\.4\./.test(r.json.badge), r.json);
+    t('pass: the code stays the same', (await call('GET', '/api/me/pass', { user: row(T, 4) })).json.code === code);
+    r = await call('GET', '/api/members/lookup', { user: row(T, 5), query: { code: code.toLowerCase() } });
+    t('lookup by code: small profile (name, divisions, level), no email or hours', r.code === 200 && r.json.profile.name === 'Mia Member' && r.json.profile.divisions.join() === 'Events & Operations' && r.json.profile.level === 'L1' &&
+      !/@|hours/.test(JSON.stringify(r.json.profile)) && r.json.relation.state === 'none', r.json);
+    t('lookup by live badge works; a forged or unknown code does not', (await call('GET', '/api/members/lookup', { user: row(T, 5), query: { badge: K.badgeToken(4) } })).json.profile.id === 4 &&
+      (await call('GET', '/api/members/lookup', { user: row(T, 5), query: { badge: 'ICH1.4.1.AAAAAAAAAAAAAAAA' } })).code === 400 && (await call('GET', '/api/members/lookup', { user: row(T, 5), query: { code: 'ZZZZZZ' } })).code === 404);
+    const add = (from, to) => call('POST', '/api/friends', { user: row(T, from), body: { userId: to } });
+    t('request: yourself 400, unknown 404', (await add(5, 5)).code === 400 && (await add(5, 99)).code === 404);
+    r = await add(5, 4);
+    t('request: Max asks Mia (pending); asking twice is 409', r.code === 201 && r.json.state === 'requested' && (await add(5, 4)).code === 409);
+    r = await call('GET', '/api/friends', { user: row(T, 4) });
+    t('Mia sees the incoming request', r.json.incoming.length === 1 && r.json.incoming[0].name === 'Max Member' && r.json.friends.length === 0);
+    const fid = r.json.incoming[0].friendshipId;
+    t('only the person asked can answer', (await call('POST', `/api/friends/${fid}/accept`, { user: row(T, 5) })).code === 404);
+    t('Mia accepts: both see each other as friends', (await call('POST', `/api/friends/${fid}/accept`, { user: row(T, 4) })).code === 200 &&
+      (await call('GET', '/api/friends', { user: row(T, 5) })).json.friends[0].name === 'Mia Member');
+    T.events.push({ id: 7, title: 'River Cleanup', sector: 'Community', hours: 2, capacity: 9, type: 'out', verification: '[]', is_active: 1 });
+    T.signups.push({ id: 1, user_id: 4, event_id: 7, is_volunteer: 0 }, { id: 2, user_id: 5, event_id: 7, is_volunteer: 0 });
+    T.division_members.push({ id: 50, division_key: 'Events', user_id: 5, term_id: 1, role: 'member' });
+    r = await call('GET', '/api/friends', { user: row(T, 4) });
+    t('friends list shows shared divisions and mutual events', r.json.friends[0].sharedDivisions.join() === 'Events & Operations' && r.json.friends[0].mutualEvents.join() === 'River Cleanup', r.json.friends[0]);
+    t('asking someone who already asked you makes you friends at once', (await add(7, 4)).code === 201 && (await add(4, 7)).json.state === 'friends');
+    t('unfriend: either side can remove it', (await call('DELETE', `/api/friends/${fid}`, { user: row(T, 5) })).code === 200 && (await call('GET', '/api/friends', { user: row(T, 4) })).json.friends.length === 1);
+    t('admins have no pass', (await call('GET', '/api/me/pass', { user: row(T, 1) })).code === 403);
+  }
+
+  /* T6 screens */
+  {
+    const { T, app } = world();
+    T.users.find(u => u.id === 5).friend_code = 'K7RM2Q';
+    const mia = await openAs(app, T, row(T, 4)); await mia.go('member', 'friends');
+    t('friends page: code box, my code, empty state', /id="fcode"/.test(mia.app()) && /Your code is <b class="mono">[A-HJ-NP-Z2-9]{6}<\/b>/.test(mia.app()) && /No friends yet/.test(mia.text()));
+    mia.setVal('fcode', 'k7rm2q'); await mia.act('frfind');
+    t('finding a code opens the profile card with Add friend', /Max Member/.test(mia.modal()) && /data-act="fradd" data-u="5">Add friend/.test(mia.modal()) && /L1 · Novice Interactor/.test(mia.modal()));
+    await mia.act('fradd', { u: '5' });
+    t('Add friend sends the request and shows it as waiting', /Friend request sent to Max Member/.test(mia.toast()) && /Waiting for an answer/.test(mia.text()) && mia.modal() === '');
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);
