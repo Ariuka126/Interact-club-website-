@@ -399,6 +399,20 @@ a{color:var(--link);text-decoration-color:rgba(0,93,170,.3)} a:hover{color:var(-
 @media(min-width:760px){.sheet.drawer{position:fixed;right:0;top:0;bottom:0;max-height:100%;height:100%;width:min(560px,100%);border-radius:16px 0 0 16px}}
 .dtools{padding-bottom:6px;border-bottom:1px solid var(--line)}
 .dnote{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+/* passport */
+.passport{display:flex;flex-direction:column;gap:24px}
+.pid{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.tierbox{background:var(--surface);border-radius:var(--r);padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+.tiernow{font-size:15px}
+.tiers{display:grid;grid-template-columns:10fr 15fr 25fr 20fr;gap:4px}
+.tier{position:relative;height:34px;border-radius:8px;background:var(--surface2);overflow:hidden;display:flex;align-items:center;padding:0 10px}
+.tier span{position:relative;z-index:1;font:600 12px/1 var(--f-mono);color:var(--faint)}
+.tier.done{background:var(--brand)} .tier.done span{color:#fff}
+.tier.on{background:var(--brand-soft)} .tier.on span{color:var(--brand)}
+.tier i{position:absolute;left:0;top:0;bottom:0;background:var(--gold)}
+.tiernext{color:var(--muted)}
+.passcols{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+@media(max-width:760px){.passcols{grid-template-columns:1fr}.pid .row{margin-left:0!important}}
 /* tasks */
 .tform{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
 .pin{font-size:15px;color:var(--muted)} .pin b{font-size:34px;letter-spacing:.2em;color:var(--ink);margin-left:8px}
@@ -864,12 +878,12 @@ const TAB_GROUP={center:'dash',home:'dash',feed:'dash',vault:'dash',status:'pass
   div:'div',roles:'div',sroles:'div',sector:'div',tasks:'div',feedback:'div',
   events:'events',propose:'events',props:'events',qr:'events',roll:'events',attend:'events',
   review:'roster',over:'roster',roster:'roster',treasury:'roster',audit:'roster',inbox:'roster',export:'roster',certs:'roster',
-  cert:'pass',friends:'pass'};
+  cert:'pass',friends:'pass',pass:'pass'};
 /* The Finance Head also gets the Treasury. Admin accounts are outside the money, audit, roll-call and feedback tools, so those tabs are not shown to them. */
 const v2On=()=>!!(DATA.features&&DATA.features.v2&&DATA.term);
 function tabsFor(r){
   let t=TABS[r].slice();
-  if(v2On()&&r!=='vol'){t.splice(1,0,['div','Divisions']);t.push(['friends','Friends'])}
+  if(v2On()&&r!=='vol'){t.splice(1,0,['div','Divisions']);const ci=t.findIndex(x=>x[0]==='cert');if(ci>-1)t.splice(ci,0,['pass','My Passport']);else t.push(['pass','My Passport']);t.push(['friends','Friends'])}
   if(r==='lead'&&S.user.role==='lead'&&S.user.sector==='Finance')t.splice(t.length-1,0,['treasury','Treasury']);
   if(S.user.role==='admin'){const hide=r==='pres'?['props','treasury','attend','audit','inbox']:r==='lead'?['roll','sroles']:[];t=t.filter(x=>!hide.includes(x[0]))}
   return t}
@@ -1001,7 +1015,7 @@ VIEW.member.feed=()=>{
     ${l.cm.map(c=>`<div class="small flat"><b>${esc(c.n)}</b> ${esc(c.t)}</div>`).join('')}
     <div class="row" style="flex-wrap:nowrap"><input type="text" id="cm-${l.id}" maxlength="300" placeholder="Add a comment" aria-label="Comment"><button class="btn sm" data-act="comment" data-id="${l.id}">Post</button></div></article>`}).join('')}</div>`};
 
-VIEW.member.cert=()=>`<div class="card stack"><div class="row between"><h3>Your verified service certificate</h3><div class="row"><button class="btn" data-act="copycert" data-m="${ME}">Copy summary</button><button class="btn pri" data-act="printcert">Download PDF</button></div></div>${certHtml(ME)}<p class="small muted">Download PDF opens your browser's print dialog: choose "Save as PDF". Hours count only after Sector Head approval.</p></div>`;
+VIEW.member.cert=()=>`<div class="card stack"><div class="row between"><h3>Your verified service certificate</h3><div class="row"><button class="btn" data-act="copycert" data-m="${ME}">Copy summary</button><button class="btn" data-act="printcert">Print</button><button class="btn gold" data-act="certpdf" data-m="${ME}">Download PDF</button></div></div>${certHtml(ME)}<p class="small muted">Download PDF opens your browser's print dialog: choose "Save as PDF". Hours count only after Sector Head approval.</p></div>`;
 
 VIEW.vol.events=()=>`<p class="muted">You are on the keeplist. Browse the public rosters and take an open volunteer slot.</p><div class="grid">${E.map(e=>evCard(e,'vol')).join('')||'<div class="empty"><b>No events yet.</b><span>Check back soon.</span></div>'}</div>`;
 VIEW.vol.status=()=>{const m=P(ME)||{name:S.user.name,st:'keep',req:false};return`<section class="card stack"><div class="eyebrow">Standby status</div><h2>${esc(m.name)}</h2><p>You are a volunteer on the keeplist. You can see rosters and sign up for open volunteer slots. Check-in, hour logging and badges unlock when the Presidents move you to Active.</p>
@@ -1207,6 +1221,7 @@ const A={
  pages(){pagesSheet()},
  /* Scan: officers open the door scanner for the first active event; members show their live badge (one scanner for everything arrives with T7) */
  mcode(){return handleCode(val('mCode'))},
+ certpdf(d){return certPdf(d.m||ME)},
  drawer(d){drawerModal(d.k)},
  async rejnote(d){const n=val('bnote').trim();if(n.length<3){toast('Write a short note first (box at the bottom)');const i=$('#bnote');if(i&&i.focus)i.focus();return}
   return run(()=>api('/api/hours/batch-review','POST',{ids:[Number(d.id)],status:'rejected',note:n}),'Entry rejected')},
@@ -1605,6 +1620,7 @@ function needs(){
     case'pres:inbox':return[['inbox','/api/feedback']];
     case'member:div':case'lead:div':case'pres:div':return[['divs','/api/divisions']];
     case'member:friends':case'lead:friends':case'pres:friends':return[['friends','/api/friends']];
+    case'member:pass':case'lead:pass':case'pres:pass':return[['mypass','/api/me/pass']];
     case'member:vault':case'lead:vault':case'pres:vault':return[['vault','/api/vault'+(real==='pres'?'?all=1':'')]];
     case'pres:over':return real==='pres'?[['decided','/api/hours/decided']]:[];
   }
@@ -1874,6 +1890,7 @@ async function boot(){
    The two QR libraries load only when one of these dialogs opens, so the main page stays light. */
 const LIBS={
   qr:{src:'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',sri:'sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU',ok:()=>typeof QRCode!=='undefined'},
+  pdf:{src:'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',sri:'sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk',ok:()=>typeof window!=='undefined'&&!!(window.jspdf&&window.jspdf.jsPDF)},
   scan:{src:'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js',sri:'sha384-c9d8RFSL+u3exBOJ4Yp3HUJXS4znl9f+z66d1y54ig+ea249SpqR+w1wyvXz/lk+',ok:()=>!!scanLib()}};
 function scanLib(){return(typeof Html5Qrcode!=='undefined'&&Html5Qrcode)||(typeof window!=='undefined'&&window.__Html5QrcodeLibrary__&&window.__Html5QrcodeLibrary__.Html5Qrcode)||null}
 function needLib(k){const lib=LIBS[k];if(lib.ok())return Promise.resolve();if(lib.p)return lib.p;
@@ -2195,6 +2212,50 @@ function drawerModal(k){S.drawer=k;const real=S.user.role==='pres';
       :'<div class="empty"><b>Nobody on the keeplist.</b><span>New sign-ups start here.</span></div>'}
   modal(`<div class="row between"><div><div class="eyebrow">Command center</div><h3>${titles[k]}</h3></div><button class="btn sm" data-act="cic">Close</button></div>${body}`,true);
   const sh=$('#modal').querySelector&&$('#modal').querySelector('.sheet');if(sh&&sh.classList)sh.classList.add('drawer')}
+/* ---------- My Passport (club v2): tier progress, badges, pass, events, PDF certificate ---------- */
+VIEW.member.pass=VIEW.lead.pass=VIEW.pres.pass=()=>{
+  const m=P(ME)||{name:S.user.name},H=hrs(ME),lv=lvl(H.t),next=lv<3?LVMIN[lv+1]:null,need=next!=null?Math.max(0,next-H.t):0;
+  const span=next!=null?next-LVMIN[lv]:1,inTier=next!=null?Math.min(1,(H.t-LVMIN[lv])/span):1;
+  const b=badges(ME),earned=b.filter(x=>x.v>=x.n),going=b.filter(x=>x.v<x.n);
+  const evs=[...new Map(L.filter(l=>l.mid===ME&&l.status==='approved'&&EV(l.eid)).map(l=>[l.eid,EV(l.eid)])).values()];
+  const code=MOD.d.mypass&&MOD.d.mypass.code;
+  return`<section class="passport">
+   <div class="pid"><span class="initials huge" aria-hidden="true">${esc(initialsOf(m.name))}</span><div><div class="eyebrow">Member passport · ${esc(DATA.term?DATA.term.label:'')}</div><h2>${esc(m.name)}</h2>
+     <p class="muted">${esc(ROLE_LABEL[S.user.role]||'')}${(DATA.myDivs||[]).length?' · '+DATA.myDivs.map(k=>esc(SL(k))).join(', '):''}</p></div>
+    <div class="row" style="gap:8px;margin-left:auto"><button class="btn" data-act="myqr">My pass${code?` · <span class="mono">${esc(code)}</span>`:''}</button><button class="btn gold" data-act="certpdf" data-m="${ME}">Download certificate (PDF)</button></div></div>
+   <div class="tierbox"><p class="tiernow"><b>L${lv+1} ${LV[lv]}</b> · <span class="mono">${f1(H.t)} h</span> verified${H.pen?` · <span class="mono">${f1(H.pen)} h</span> waiting`:''}</p>
+    <div class="tiers" role="img" aria-label="Level ${lv+1} of 4, ${f1(H.t)} hours">${LV.map((n,i)=>`<div class="tier${i<lv?' done':i===lv?' on':''}"><span>L${i+1}</span>${i===lv?`<i style="width:${Math.round(inTier*100)}%"></i>`:''}</div>`).join('')}</div>
+    <p class="tiernext">${next!=null?`<b class="mono">${f1(need)} h</b> more to reach <b>L${lv+2} ${LV[lv+1]}</b>.`:'Top tier reached: Rotary Ambassador.'}</p></div>
+   <div class="passcols">
+    <div><h4>Badges</h4>${earned.length?earned.map(x=>`<div class="row flat" style="gap:10px"><span class="badge on"><span class="ic">${x.ic}</span></span><span><b>${x.k}</b><span class="small muted" style="display:block">${x.d}</span></span></div>`).join(''):'<p class="muted small">No badges yet.</p>'}
+     ${going.map(x=>`<p class="small muted">${x.k}: <span class="mono">${f1(Math.min(x.v,x.n))}/${x.n}</span></p>`).join('')}</div>
+    <div><h4>Events I served at <span class="muted mono small">${evs.length}</span></h4>${evs.map(e=>`<div class="row between flat"><span>${esc(e.t)}</span><span class="small muted">${esc(SL(e.sec))}</span></div>`).join('')||'<p class="muted small">Your approved events will be listed here.</p>'}
+     <p style="margin-top:10px"><button class="btn sm" data-act="tab" data-t="friends">Friends</button></p></div>
+   </div></section>`};
+/* certificate as a real PDF: drawn on a canvas with the browser's fonts (so Mongolian names work), then placed on A4 */
+async function certPdf(id){let c=CERT.map[id];
+  try{if(!c)c=CERT.map[id]=await api('/api/certificate/'+id);await needLib('pdf')}catch(x){if(!expired(x))toast(x.message==='no document'?'PDF needs a browser':'Could not prepare the PDF: '+x.message);return}
+  const W=2339,Hh=1654,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const g=cv.getContext('2d');
+  const t=c.in+c.out,now=new Date(),cid=`OKIC-${now.getFullYear()}-${String(id).padStart(4,'0')}-${String(Math.round(t*10)).padStart(4,'0')}`;
+  const font=(w,s,f)=>{g.font=`${w} ${s}px ${f||"'Plus Jakarta Sans', Inter, system-ui, sans-serif"}`};const cx=W/2;
+  g.fillStyle='#FFFFFF';g.fillRect(0,0,W,Hh);g.strokeStyle='#005DAA';g.lineWidth=6;g.strokeRect(60,60,W-120,Hh-120);
+  g.strokeStyle='#F7A81B';g.lineWidth=3;g.strokeRect(84,84,W-168,Hh-168);g.fillStyle='#005DAA';g.fillRect(cx-90,60,180,10);
+  try{const img=new Image();img.src='/crest.webp';await img.decode();g.drawImage(img,cx-110,150,220,220)}catch(e){}
+  g.textAlign='center';g.fillStyle='#5C584F';font(600,30,'Inter, system-ui, sans-serif');g.fillText('INTERACT CLUB OF ORKHON KHASU SCHOOL · ROTARY INTERNATIONAL',cx,430);
+  g.fillStyle='#005DAA';font(800,88);g.fillText('Certificate of Verified Service',cx,560);
+  g.fillStyle='#1A1915';font(400,36,'Inter, system-ui, sans-serif');g.fillText('This certifies that',cx,650);
+  font(800,120);g.fillText(c.name,cx,800);font(400,36,'Inter, system-ui, sans-serif');g.fillText('has completed',cx,880);
+  g.fillStyle='#005DAA';font(600,100,"'JetBrains Mono', ui-monospace, monospace");g.fillText(f1(t)+' verified hours',cx,1010);
+  g.fillStyle='#1A1915';font(400,32,'Inter, system-ui, sans-serif');g.fillText(`${LV[lvl(t)]} · ${f1(c.in)} h in school, ${f1(c.out)} h in the community`,cx,1090);
+  if(c.projects.length){g.fillStyle='#5C584F';g.fillText(c.projects.join('  ·  '),cx,1150)}
+  const sig=(c.signers.length?c.signers:['']).slice(0,2),gap=700,x0=cx-(sig.length-1)*gap/2;
+  sig.forEach((n,i)=>{const x=x0+i*gap;g.fillStyle='#1A1915';font(400,54,"Caveat, 'Segoe Script', cursive");g.fillText(n,x,1330);g.fillRect(x-240,1350,480,3);font(500,28,'Inter, system-ui, sans-serif');g.fillStyle='#5C584F';g.fillText('Co-President',x,1395)});
+  g.fillStyle='#8A8578';font(500,26,"'JetBrains Mono', ui-monospace, monospace");g.fillText(`No. ${cid} · Issued ${now.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})} · Hours counted only after Sector Head approval`,cx,1500);
+  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  doc.addImage(cv.toDataURL('image/jpeg',0.93),'JPEG',0,0,297,210);doc.setProperties({title:'Certificate of Verified Service – '+c.name,author:'Interact Club of Orkhon Khasu School'});
+  /* ASCII file names save reliably everywhere; a Cyrillic name falls back to the certificate number */
+  const ascii=c.name.normalize('NFKD').replace(/[^\x20-\x7E]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  doc.save('Certificate-'+(ascii.length>=2?ascii:cid)+'.pdf');toast('Certificate downloaded')}
 /* the small profile card shown after a scan or a code lookup */
 function profileModal(r){const p=r.profile,st=r.me?'self':r.relation.state;
   const action=st==='self'?'<p class="muted small">This is your own pass.</p>':st==='friends'?'<span class="pill good">Friends</span>':st==='requested'?'<span class="pill">Request sent</span>'

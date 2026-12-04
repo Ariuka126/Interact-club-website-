@@ -82,7 +82,7 @@ PDF file (jsPDF, loaded on demand). Previous plan archived in `tasks/archive/`.
 - [x] T10 Offline queue (localStorage, sync on reconnect, 20-min rule, always pending)
 - Checkpoint C: a full event night works end to end, including a Wi-Fi drop
 - [x] T11 Clickable Command Center metrics → approvals drawer (batch approve, reject with note, ? rules)
-- [ ] T12 My Passport (tier progress, badges, pass, friends, 1-click jsPDF certificate)
+- [x] T12 My Passport (tier progress, badges, pass, friends, 1-click jsPDF certificate)
 - [ ] T13 Academic terms (selector, term-filtered totals, read-only archive, new term)
 - [ ] T14 Docs, README, final browser pass
 - Checkpoint D: everything green; ready to push

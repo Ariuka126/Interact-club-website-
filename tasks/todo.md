@@ -78,7 +78,7 @@ Verify: `npm test` (late/forged queued scans refused, queued ones pending); brow
 - [ ] `?` tooltips: what flags an entry, what puts a member on the keeplist (from the attendance rule)
 Verify: `npm test`. Size: M
 
-## [ ] T12 My Passport
+## [x] T12 My Passport
 - [ ] Member home → Passport: exact progress to next tier, earned badges, pass QR, friends, events attended
 - [ ] "Download certificate (PDF)" via jsPDF (pinned version + SRI), named `Certificate-<Name>.pdf`
 Verify: `npm test`; downloaded PDF opens and shows name/hours/ID. Size: M

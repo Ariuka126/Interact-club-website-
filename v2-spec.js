@@ -51,12 +51,12 @@ const row = (T, id) => T.users.find(u => u.id === id);
     const { T, app } = world();
     const bb = b => { const m = /<nav class="bottombar"[\s\S]*?<\/nav>/.exec(b.app()); return m ? [...m[0].matchAll(/<button class="bb[^"]*" data-act="(\w+)"(?: data-t="(\w+)")?[^>]*>[\s\S]*?<span>([^<]+)<\/span>/g)].map(x => `${x[3]}:${x[2] || x[1]}`) : []; };
     const mia = await openAs(app, T, row(T, 4));
-    t('bottom bar (member): Home, Divisions, Scan, Events, Passport go to real pages', bb(mia).join() === 'Home:home,Divisions:div,Scan:scan,Events:events,Passport:cert', bb(mia));
+    t('bottom bar (member): Home, Divisions, Scan, Events, Passport go to real pages', bb(mia).join() === 'Home:home,Divisions:div,Scan:scan,Events:events,Passport:pass', bb(mia));
     const pat = await openAs(app, T, row(T, 2)); await pat.go('pres', 'center');
-    t('bottom bar (President): groups without pages open All pages instead', bb(pat).join() === 'Home:center,Divisions:div,Scan:scan,Events:props,Passport:friends', bb(pat));
+    t('bottom bar (President): groups without pages open All pages instead', bb(pat).join() === 'Home:center,Divisions:div,Scan:scan,Events:props,Passport:pass', bb(pat));
     await pat.act('pages');
     const listed = [...pat.modal().matchAll(/data-act="tab" data-t="(\w+)"/g)].map(m => m[1]);
-    t('All pages sheet lists every page of the view, grouped', /All pages/.test(pat.modal()) && listed.length === 13 && /navhead">Roster &amp; Approvals/.test(pat.modal()), listed);
+    t('All pages sheet lists every page of the view, grouped', /All pages/.test(pat.modal()) && listed.length === 14 && /navhead">Roster &amp; Approvals/.test(pat.modal()), listed);
     await pat.act('tab', { t: 'audit' });
     t('choosing a page closes the sheet and opens it', pat.modal() === '' && pat.X.S.tab.pres === 'audit');
     t('the shell keeps the sidebar nav for wide screens', /<nav class="tabs" role="tablist">/.test(pat.app()) && /class="pagesbtn" data-act="pages"/.test(pat.app()));
@@ -333,6 +333,19 @@ const row = (T, id) => T.users.find(u => u.id === id);
     t('Approve selected: both approved, toast, drawer refreshed', T.hour_logs.every(l => l.status === 'approved') && /Hours approved: 2/.test(pat.toast()) && /Nothing waiting/.test(pat.modal()), pat.toast());
     await pat.act('drawer', { k: 'keep' });
     t('keeplist drawer lists volunteers with Promote', /Vic Volunteer/.test(pat.modal()) && /data-act="promote" data-id="6"/.test(pat.modal()));
+  }
+
+  /* ================= T12: My Passport ================= */
+  {
+    const { T, app } = world();
+    T.events.push({ id: 1, title: 'River Cleanup', sector: 'Community', hours: 6.5, capacity: 50, volunteer_slots: 0, type: 'out', verification: '[]', is_active: 1 });
+    T.hour_logs.push({ id: 1, user_id: 4, event_id: 1, hours: 6.5, day: 1, status: 'approved', created_at: '2026-11-01T10:00:00Z' });
+    const mia = await openAs(app, T, row(T, 4)); await mia.go('member', 'pass'); await mia.settle();
+    t('passport: name, current tier and the exact hours to the next tier', /Member passport/.test(mia.text()) && /L1 Novice Interactor/.test(mia.text()) && /3\.5 h more to reach L2 Active Change Maker/.test(mia.text()), mia.text().slice(0, 600));
+    t('passport: the tier track marks progress inside the current tier (65%)', /class="tier on"><span>L1<\/span><i style="width:65%">/.test(mia.app()));
+    t('passport: events served, pass with friend code, PDF button', /River Cleanup/.test(mia.text()) && /My pass · <span class="mono">[A-HJ-NP-Z2-9]{6}<\/span>/.test(mia.app()) && /data-act="certpdf"/.test(mia.app()));
+    await mia.act('certpdf', { m: '4' });
+    t('Download PDF fetches the certificate data (the PDF itself is drawn by the browser)', mia.state.calls.includes('GET /api/certificate/4'));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);
