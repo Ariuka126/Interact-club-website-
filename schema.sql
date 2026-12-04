@@ -112,3 +112,5 @@ ALTER TABLE hour_logs    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE signups      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE log_cheers   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE log_comments ENABLE ROW LEVEL SECURITY;
+
+-- Club v2 (terms, divisions & chat, friends, volunteer tasks): run 006_hour_grants.sql, then 007_club_v2.sql.

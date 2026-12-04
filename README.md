@@ -15,12 +15,16 @@ bootstrap.js      /api/bootstrap everything a screen needs, scoped to who is ask
 events.js         create/edit/delete events, sign-ups, volunteer slots, live check-in code, approve-all, QR door check-in
 hours.js          check-in submission, President hour grants, proof photos, review, overtime, feed (cheer/comment/flag)
 people.js         promotion requests, certificates, Rotary CSV export
+divisions.js      division hubs, membership, live chat (SSE), unread counts            (club v2)
+friends.js        member pass, friend codes, lookups, friend requests and lists        (club v2)
+tasks.js          volunteer tasks, rotating 45 s QR/PIN, check-in incl. offline queue  (club v2)
+terms.js          academic terms: create, start (archive the old one), v2 status       (club v2)
 lib.js            shared helpers (validation, live code, distance, paging)
 middleware.js     requireAuth, requireRole, requireAdmin
 schema.sql        full schema for a fresh database
 migrations/       002 admin role | 003 old cleanup | 004 live app tables | 005 clean slate | 006 hour grants + QR check-in
 public/index.html the app
-tests             npm test  (runs all.js: every suite, including grants.js; no install needed)
+tests             npm test  (runs all.js: every suite, including grants.js and v2-spec.js; no install needed)
 ```
 
 ## Set up, in this order
@@ -30,9 +34,39 @@ tests             npm test  (runs all.js: every suite, including grants.js; no i
    comments, and keeps every registered account.
 3. Supabase SQL editor: run `006_hour_grants.sql` (safe to run again; **re-run it if you ran an earlier copy**, so grants can be
    revoked). Until it runs the app still loads, but grants and QR check-in stay off and the server log says so.
-4. Render environment: `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `DATABASE_URL`. Optional: `QR_SECRET`
-   (secret for the live check-in codes; defaults to `SESSION_SECRET`).
-5. Deploy.
+4. Supabase SQL editor: run `007_club_v2.sql` (after 006; safe to run again). It adds terms, divisions, chat, friends,
+   volunteer tasks and their check-ins, locked to the server (RLS on, no public access). Until it runs the app works as
+   before and the club-v2 pages stay hidden; the server log names the file.
+5. Render environment: `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `DATABASE_URL`. Optional: `QR_SECRET`
+   (secret for the live check-in codes, badges and task codes; defaults to `SESSION_SECRET`).
+6. Deploy.
+
+## Club v2 (needs 007_club_v2.sql)
+
+- **Navigation.** Desktop: a sidebar listing every page under Dashboard · Divisions & Chat · Events & QR · Roster &
+  Approvals · My Passport. Phones: a bottom bar (Home · Divisions · **Scan** · Events · Passport) and an *All pages* sheet.
+- **Divisions** are the four sectors (Creative is shown as *Art & Design*), with membership per term. Each hub shows its
+  leads, members, this term's hours, active tasks and a **live chat** (Server-Sent Events from this server; pin and delete
+  for leads and Presidents; unread badges). The chat hub lives in the server process: fine for one Render instance; two or
+  more instances would need a shared message bus.
+- **Friends.** Every member has a pass (the live badge QR) and a 6-character friend code. Scanning or typing it opens a
+  small profile (name, divisions, level) with *Add friend*. Friends lists show shared divisions and events.
+- **One scanner** (Scan button) reads member passes, friend codes, event posters and task codes, with a typed-code box.
+- **Event join QR.** *Join QR* on an event shows a poster (full screen / print). Scanning it signs the member up (same
+  rules as *Sign up*; waiver events open the waiver).
+- **Volunteer tasks.** *Tasks* on an event: jobs like "Stage Setup – 2 h" with a division, hours, places and approval
+  (Sector Head, or automatic). *Show code* puts a QR and a 6-digit PIN on screen that change every **45 seconds**, so a
+  shared screenshot stops working within a minute. Tasks always belong to an event (so their hours reach the normal
+  approvals); each member checks in once per task.
+- **Offline queue.** A scan made with no connection is saved on the phone (*Queued – will sync when online*) and sent
+  when it comes back. Queued task scans are accepted up to 20 minutes late and **always** wait for a Sector Head.
+- **Command Center.** *Pending approvals*, *Flagged entries* and *On the keeplist* open a drawer: select all, approve
+  selected, reject with a note, dismiss flags, promote. `?` on each tile explains its rule.
+- **My Passport.** Tier progress with the exact hours to the next tier, badges, events served, pass and friend code, and
+  **Download certificate (PDF)** (jsPDF; drawn with the browser's fonts so Mongolian names print correctly).
+- **Terms.** Presidents create the next term and start it (Terms page). Starting archives the old term (read-only, still
+  browsable from the sidebar term picker) and gives fresh division rosters; it is refused while hours are still pending.
+  Totals, leaderboard and Command Center follow the term being viewed; certificates are all-time.
 
 ## How the app works now
 
