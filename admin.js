@@ -6,7 +6,7 @@ const router = express.Router();
 const ROLES = ['volunteer', 'member', 'lead', 'pres', 'admin'];
 const ALIASES = { president: 'pres', 'co-president': 'pres', 'sector lead': 'lead' };
 const SECTORS = ['Creative', 'Events', 'Finance', 'Community'];
-const SECTOR_LABEL = { Creative: 'Creative & Media', Events: 'Events & Operations', Finance: 'Finance & Marketing', Community: 'Community Service' };
+const SECTOR_LABEL = { Creative: 'Art & Design', Events: 'Events & Operations', Finance: 'Finance & Marketing', Community: 'Community & Partnership' };
 const COLUMNS = 'id, name, email, role, sector, created_at'; // never select password_hash here
 
 // Every route below needs a logged-in admin.

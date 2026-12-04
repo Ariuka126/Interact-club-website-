@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><link rel="icon" type="image/png" href="/favicon.png"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAFAFA"><meta name="theme-color" content="#191A1E"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:transparent;color:#F2F4F8}html{background:#F5F5FA}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><link rel="icon" type="image/png" href="/favicon.png"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F5F0"><meta name="theme-color" content="#191A1E"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:transparent;color:#F2F4F8}html{background:#F5F5FA}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Interact Club · Orkhon Khasu School</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -297,95 +297,104 @@ textarea{resize:vertical;min-height:84px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
 /* =====================================================================
-   Club theme: Orkhon Khasu Interact Club. Institutional, quiet and exact.
-   Tokens (8px spacing scale; radii 10–12px; hairlines, not shadows):
-     surface   #FAFAFA alabaster page, #FFFFFF panels, #F1F5F9 wells
-     ink       #0F172A slate text, #475569 secondary text
-     line      #E2E8F0 hairline, #CBD5E1 control border
-     royal     #17458F structure, links and primary actions (Rotary Royal Blue)
-     crimson   #8B1E24 the crest: active tab, current item, small rules only
-     gold      #F7A81B high-priority actions and verified marks only (Rotary Gold)
-   Type: Plus Jakarta Sans display (tracking -0.02em), Inter text, JetBrains Mono
-   for every number that is counted: hours, ₮ amounts, codes, certificate IDs.
+   Club theme v2: Orkhon Khasu Interact Club. Warm paper, crisp ink, one blue.
+   Tokens (8px spacing scale):
+     paper     #F7F5F0 page, #FFFEFB panels, #EFECE4 wells   (dark: obsidian #111110)
+     ink       #1A1915 text, #5C584F secondary, #8A8578 faint
+     line      #E6E1D6 dividers (used sparingly: panels have no outline)
+     blue      #005DAA Interact Royal Blue: structure, links, primary actions, current page
+     gold      #F7A81B Rotary gold: the one main action, badges, verified marks, unread counts
+   Type: Plus Jakarta Sans display (-0.02em), Inter text, JetBrains Mono only for hours,
+   timestamps, codes and member IDs.
    ===================================================================== */
 :root{
   color-scheme:light;
-  --bg:#FAFAFA; --bg-2:#F4F4F5;
-  --surface:#FFFFFF; --surface2:#F1F5F9; --surface-solid:#FFFFFF;
-  --ink:#0F172A; --muted:#475569; --faint:#64748B; --line:#E2E8F0; --line-2:#CBD5E1;
-  --brand:#17458F; --brand-hover:#10346E; --brand-soft:#EAF0F8; --brand-2:#8B1E24; --brand-ink:#FFFFFF; --link:#17458F;
-  --crimson:#8B1E24; --crimson-soft:#F8ECEC;
-  --gold:#F7A81B; --gold-2:#F7A81B; --gold-soft:#FEF5E1; --gold-ink:#7A4E00;
-  --good:#15803D; --good-soft:#E8F5EC; --warn:#A15C07; --warn-soft:#FDF3E1; --bad:#B42318; --bad-soft:#FDECEA;
-  --grad:linear-gradient(#17458F,#17458F); --grad-gold:linear-gradient(#F7A81B,#F7A81B);
-  --r:12px; --r-sm:10px; --ease:cubic-bezier(.2,.8,.2,1); --shadow:none; --lift:none;
+  --bg:#F7F5F0; --bg-2:#F1EEE6;
+  --surface:#FFFEFB; --surface2:#EFECE4; --surface-solid:#FFFEFB;
+  --ink:#1A1915; --muted:#5C584F; --faint:#8A8578; --line:#E6E1D6; --line-2:#D6D0C2;
+  --brand:#005DAA; --brand-hover:#004A88; --brand-soft:#E3EDF7; --brand-2:#005DAA; --brand-ink:#FFFFFF; --link:#005DAA;
+  --crimson:#005DAA; --crimson-soft:#E3EDF7;
+  --gold:#F7A81B; --gold-2:#F7A81B; --gold-soft:#FDF1D8; --gold-ink:#6E4700;
+  --good:#1D7A43; --good-soft:#E4F2E8; --warn:#985A06; --warn-soft:#FBEFD9; --bad:#B42318; --bad-soft:#FBE9E6;
+  --grad:linear-gradient(#005DAA,#005DAA); --grad-gold:linear-gradient(#F7A81B,#F7A81B);
+  --r:14px; --r-sm:10px; --ease:cubic-bezier(.2,.8,.2,1); --shadow:none; --lift:0 1px 0 rgba(26,25,21,.04);
+  --side:244px;
   --f-display:'Plus Jakarta Sans','Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   --f-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
 }
 *,*::before,*::after{letter-spacing:normal}
 html{background:var(--bg);scrollbar-color:var(--line-2) transparent}
 body{background:var(--bg);background-image:none;color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.55}
-::selection{background:rgba(23,69,143,.16);color:var(--ink)}
+::selection{background:rgba(0,93,170,.16);color:var(--ink)}
 h1,h2,h3,h4{color:var(--ink);font-family:var(--f-display);text-transform:none;letter-spacing:-.02em}
 h2{font-size:clamp(20px,2.2vw,24px);font-weight:700;line-height:1.2} h3{font-size:15px;font-weight:700}
-a{color:var(--link);text-decoration-color:rgba(23,69,143,.3)} a:hover{color:var(--brand-hover)}
+a{color:var(--link);text-decoration-color:rgba(0,93,170,.3)} a:hover{color:var(--brand-hover)}
 .eyebrow{color:var(--faint);font-size:11px;letter-spacing:.1em;font-weight:600}
 .muted{color:var(--muted)}
 .mono,.tile b,.bal,.kv .v,.ledger td,.logtbl td,.code,.places{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
-/* ---- header: one bar (crest · tabs · account); tabs drop to a 2nd row on phones ---- */
-.top{position:sticky;top:0;z-index:20;background:rgba(250,250,250,.94);border-bottom:1px solid var(--line);box-shadow:none}
-.top-in{max-width:1160px;margin:0 auto;position:relative;display:flex;align-items:center;flex-wrap:nowrap;gap:24px;padding:0 24px;min-height:56px}
-.brand{flex:none;display:flex;align-items:center;gap:10px}
-.mark{width:32px;height:32px;border:0;border-radius:50%;box-shadow:none;background:transparent;object-fit:contain}
+/* ---- shell: a quiet left sidebar listing every page under five headings (no hidden menus) ---- */
+.shell{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh}
+.top.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:18px;padding:20px 14px 14px;background:transparent;border:0;border-right:1px solid var(--line);box-shadow:none;overflow-y:auto;z-index:20}
+.brand{flex:none;display:flex;align-items:center;gap:10px;padding:0 8px}
+.mark{width:34px;height:34px;border:0;border-radius:50%;box-shadow:none;background:transparent;object-fit:contain}
 .brand b{color:var(--ink);font-family:var(--f-display);font-weight:700;font-size:14.5px;letter-spacing:-.01em;text-transform:none;line-height:1.15}
 .brand small{display:block;color:var(--faint);font-size:11px;font-weight:500}
 .brand .live{width:6px;height:6px;border-radius:50%;background:var(--good);flex:none;align-self:flex-start;margin-top:5px}
-.top .tabs{flex:1;min-width:0;display:flex;align-self:stretch;align-items:stretch;gap:0;padding:0;border-bottom:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-.top .tabs::-webkit-scrollbar{display:none}
+.side .tabs{flex:1;display:flex;flex-direction:column;gap:18px;padding:0;border:0;overflow:visible}
+.navgroup{display:flex;flex-direction:column;gap:1px}
+.navhead{padding:0 10px 6px;color:var(--faint);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 .tabs button{position:relative;border:0;border-radius:0;background:transparent;color:var(--muted);margin:0;font-weight:500;box-shadow:none;cursor:pointer}
-.top .tabs>button{display:inline-flex;align-items:center;gap:6px;padding:0 12px;white-space:nowrap;flex:none;font-size:13.5px}
-.tabs button:hover{transform:none;background:transparent;color:var(--ink)}
-.tabs button[aria-selected="true"]{background:transparent;color:var(--ink);font-weight:600;box-shadow:none}
-.top .tabs>button[aria-selected="true"]::after,.top .tabs>.tabmore.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--crimson)}
-.tabmore.on{color:var(--ink);font-weight:600}
-.chev{width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);margin-left:2px;opacity:.6}
-.dot{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border:0;border-radius:9px;background:var(--crimson);color:#fff;font:600 10.5px/1 var(--f-mono);box-shadow:none;margin-left:0}
-.acct{flex:none;margin-left:auto}
-.avatar{width:32px;height:32px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font:600 12px/1 var(--f-body);cursor:pointer}
-.avatar:hover,.avatar[aria-expanded="true"]{border-color:var(--brand);color:var(--brand)}
-.menu{position:absolute;z-index:40;min-width:220px;max-width:min(300px,calc(100vw - 16px));background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.08);padding:6px;display:flex;flex-direction:column;gap:1px}
+.side .tabs button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:7px 10px;border-radius:8px;font-size:13.5px}
+.side .tabs button:hover{transform:none;background:var(--bg-2);color:var(--ink)}
+.side .tabs button[aria-selected="true"]{background:var(--brand-soft);color:var(--brand);font-weight:600;box-shadow:none}
+.dot{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 6px;border:0;border-radius:10px;background:var(--gold);color:#1A1915;font:600 10.5px/1 var(--f-mono);box-shadow:none;margin-left:0}
+.acct{flex:none;position:static} /* menus position against the sidebar (the menu root) */
+.acctbtn{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;border-radius:10px;padding:8px;cursor:pointer;text-align:left;color:var(--ink);font:inherit}
+.acctbtn:hover,.acctbtn[aria-expanded="true"]{background:var(--bg-2)}
+.acctbtn .who{min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.acctbtn .who b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acctbtn .who small{font-size:11.5px;color:var(--faint)}
+.avatar{flex:none;width:32px;height:32px;border-radius:50%;border:0;background:var(--brand);color:#fff;display:grid;place-items:center;font:600 12px/1 var(--f-body)}
+.menu{position:absolute;z-index:40;min-width:220px;max-width:min(300px,calc(100vw - 16px));background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(26,25,21,.12);padding:6px;display:flex;flex-direction:column;gap:1px}
 .menu[hidden]{display:none!important}
-.menuitem,.tabs .menuitem{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-radius:8px;background:transparent;color:var(--ink);padding:8px 10px;margin:0;font:inherit;font-weight:500;cursor:pointer;box-shadow:none}
-.menuitem:hover,.tabs .menuitem:hover{background:var(--surface2);color:var(--ink)}
-.menuitem.on,.tabs .menuitem.on{font-weight:600}
-.menuitem.on::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--crimson);flex:none}
+.menuitem{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-radius:8px;background:transparent;color:var(--ink);padding:8px 10px;margin:0;font:inherit;font-weight:500;cursor:pointer;box-shadow:none}
+.menuitem:hover{background:var(--bg-2);color:var(--ink)}
+.menuitem.on{font-weight:600;color:var(--brand)}
+.menuitem.on::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--brand);flex:none}
 .menuhead{display:flex;flex-direction:column;padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .menuhead b{font-family:var(--f-display);font-size:14px;letter-spacing:-.01em} .menuhead span{font-size:12px;color:var(--muted)}
 .menusec{display:flex;flex-direction:column;gap:1px;padding:4px 0 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .menusec .eyebrow{padding:4px 10px}
 .menu .roles{display:flex;flex-direction:column;background:transparent;border:0;border-radius:0;padding:0;gap:1px}
-.menu .roles button[aria-pressed="true"]{background:transparent;box-shadow:none;color:var(--ink)}
+.menu .roles button[aria-pressed="true"]{background:transparent;box-shadow:none}
 .menuselect{padding:6px 10px 2px;font-size:12px} .menuselect select{margin-top:4px}
+/* phones: the sidebar becomes a slim top bar; pages scroll sideways until the bottom bar takes over */
 @media(max-width:760px){
-  .top-in{flex-wrap:wrap;gap:0 12px;padding:8px 16px 0;min-height:0}
-  .top .tabs{order:3;flex-basis:100%;height:44px;padding-right:28px}
-  .top .tabs>button{padding:0 10px}
-  .top .tabs>button[aria-selected="true"]::after,.top .tabs>.tabmore.on::after{left:10px;right:10px}
-  .top-in::after{content:"";position:absolute;right:0;bottom:0;width:32px;height:44px;pointer-events:none;background:linear-gradient(90deg,rgba(250,250,250,0),#FAFAFA)}
+  .shell{display:block}
+  .top.side{position:sticky;top:0;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 10px;padding:8px 14px 0;border-right:0;border-bottom:1px solid var(--line);background:rgba(247,245,240,.96)}
+  .side .tabs{order:3;flex:1 0 100%;flex-direction:row;gap:2px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
+  .side .tabs::-webkit-scrollbar{display:none}
+  .navgroup{flex-direction:row;gap:2px}
+  .navhead{display:none}
+  .side .tabs button{width:auto;white-space:nowrap;padding:7px 10px}
+  .acct{margin-left:auto}
+  .acctbtn{padding:4px}
+  .acctbtn .who{display:none}
 }
 
 /* ---- layout ---- */
-.wrap{max-width:1160px;padding:24px 24px 80px;gap:24px}
+.wrap{max-width:1080px;margin:0;padding:32px 40px 96px;gap:28px}
+@media(max-width:760px){.wrap{padding:20px 16px 96px;gap:22px}}
 .wrap>*{animation:none}
 .sechead{align-items:flex-end;gap:12px 16px} .sechead>.row{gap:8px}
 .grid{gap:16px}
 
 /* ---- surfaces: white panels with a hairline; nested things are rows, not boxes ---- */
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:none;padding:24px;transition:none}
-.card:hover,article.card:hover{transform:none;box-shadow:none;border-color:var(--line)}
+.card{background:var(--surface);border:0;border-radius:var(--r);box-shadow:var(--lift);padding:24px;transition:none}
+.card:hover,article.card:hover{transform:none;box-shadow:var(--lift);border:0}
 .card .card{background:var(--surface2);border-color:transparent}
 .flat{background:transparent;border:0;border-radius:0;box-shadow:none;padding:12px 0;border-bottom:1px solid var(--line)}
 .stack>.flat:last-child,.flat:last-child{border-bottom:0}
@@ -508,12 +517,12 @@ td.n,th.n,.ledger td.num{text-align:right}
 
 /* ---- certificate: a printed document (Download PDF uses the print dialog) ---- */
 .cert{position:relative;background:#FFFFFF;color:#0F172A;border:1px solid #D8DEE8;outline:0;border-radius:4px;padding:48px 40px 40px;box-shadow:none;gap:10px;text-align:center}
-.cert::before{content:"";position:absolute;inset:10px;border:1px solid #17458F;border-radius:2px;pointer-events:none}
+.cert::before{content:"";position:absolute;inset:10px;border:1px solid #005DAA;border-radius:2px;pointer-events:none}
 .cert::after{content:"";position:absolute;left:50%;top:10px;width:96px;height:3px;margin-left:-48px;background:#8B1E24}
 .cert .crest{width:76px;height:76px}
-.cert h2{font-size:clamp(20px,4vw,28px);color:#17458F;letter-spacing:-.02em}
+.cert h2{font-size:clamp(20px,4vw,28px);color:#005DAA;letter-spacing:-.02em}
 .cert .big{font-family:var(--f-display);font-weight:800;color:#0F172A;letter-spacing:-.02em}
-.cert .big.mono{font-family:var(--f-mono);font-weight:600;color:#17458F;letter-spacing:-.01em}
+.cert .big.mono{font-family:var(--f-mono);font-weight:600;color:#005DAA;letter-spacing:-.01em}
 .cert .sig{border-bottom:1px solid #0F172A}
 .cert .sl,.cert .certid{color:#475569}
 .cert .certid{font-family:var(--f-mono);font-size:11px;letter-spacing:.04em}
@@ -544,7 +553,7 @@ td.n,th.n,.ledger td.num{text-align:right}
    sectors as a numbered list, projects as a table.
    ===================================================================== */
 .pub{min-height:100vh;display:flex;flex-direction:column}
-.pubbar{border-bottom:1px solid var(--line);background:rgba(250,250,250,.94);position:sticky;top:0;z-index:10}
+.pubbar{border-bottom:1px solid var(--line);background:rgba(247,245,240,.94);position:sticky;top:0;z-index:10}
 .pubin{width:100%;max-width:1160px;margin:0 auto;padding:0 24px}
 .pubbar .pubin{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
 .lockup{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
@@ -602,26 +611,27 @@ td.n,th.n,.ledger td.num{text-align:right}
   .lockup small{display:none}
 }
 
-/* ---- dark: same structure, slate night ---- */
+/* ---- dark: obsidian, same structure ---- */
 @media(prefers-color-scheme:dark){
-  :root{color-scheme:dark;--bg:#0B1220;--bg-2:#0F172A;--surface:#111A2C;--surface2:#18233A;--surface-solid:#111A2C;
-    --ink:#E2E8F0;--muted:#A3B1C6;--faint:#8494AB;--line:#1F2B42;--line-2:#2C3A55;
-    --brand:#7FA6E8;--brand-hover:#A3C0F0;--brand-soft:#16264A;--link:#A3C0F0;--crimson:#E0787D;--crimson-soft:#3A1A1D;
-    --gold-soft:#3A2C10;--gold-ink:#F7C35E;--good:#6FD39A;--good-soft:#123323;--warn:#F2BE6B;--warn-soft:#352711;--bad:#F59A92;--bad-soft:#3A1A19}
-  .top,.pubbar{background:rgba(11,18,32,.94)}
-  .top-in::after{background:linear-gradient(90deg,rgba(11,18,32,0),#0B1220)!important}
-  .btn.pri{background:#2556A8;border-color:#2556A8} .btn.pri:hover{background:#2D63BD;border-color:#2D63BD}
-  .btn.gold{color:#0F172A}
-  .levels div.on{background:#2556A8}
+  :root{color-scheme:dark;--bg:#111110;--bg-2:#1B1A18;--surface:#191917;--surface2:#24231F;--surface-solid:#191917;
+    --ink:#F2F0EA;--muted:#B0ACA1;--faint:#8C887E;--line:#2C2B27;--line-2:#3A3934;
+    --brand:#5AA6E6;--brand-hover:#7DB9EC;--brand-soft:#16283A;--link:#7DB9EC;--crimson:#5AA6E6;--crimson-soft:#16283A;
+    --gold-soft:#33270F;--gold-ink:#F7C35E;--good:#6FD39A;--good-soft:#14301F;--warn:#F2BE6B;--warn-soft:#33260F;--bad:#F59A92;--bad-soft:#3A1A17;--lift:none}
+  .pubbar{background:rgba(17,17,16,.94)}
+  @media(max-width:760px){.top.side{background:rgba(17,17,16,.96)}}
+  .btn.pri{background:#0A6FC2;border-color:#0A6FC2;color:#fff} .btn.pri:hover{background:#1B7FD3;border-color:#1B7FD3}
+  .btn.gold{color:#1A1915}
+  .avatar{background:#0A6FC2}
+  .levels div.on{background:#0A6FC2}
   .figs{border-top-color:var(--ink)}
-  .langsw button[aria-pressed="true"]{background:var(--ink);color:#0B1220}
-  .toast{background:#E2E8F0;color:#0F172A}
-  .empty.loading,.skel{background:linear-gradient(90deg,#18233A 25%,#1F2B45 37%,#18233A 63%);background-size:240% 100%}
-  .menu{box-shadow:0 8px 24px rgba(0,0,0,.4)}
-  .cert{background:#FFFFFF;color:#0F172A}.cert h2{color:#17458F}.cert .big{color:#0F172A}.cert .big.mono{color:#17458F}.cert .sl,.cert .certid{color:#475569}.cert .sig{border-color:#0F172A}
+  .langsw button[aria-pressed="true"]{background:var(--ink);color:#111110}
+  .toast{background:#F2F0EA;color:#1A1915}
+  .empty.loading,.skel{background:linear-gradient(90deg,#24231F 25%,#2E2D28 37%,#24231F 63%);background-size:240% 100%}
+  .menu{box-shadow:0 12px 32px rgba(0,0,0,.5)}
+  .cert{background:#FFFFFF;color:#1A1915}.cert h2{color:#005DAA}.cert .big{color:#1A1915}.cert .big.mono{color:#005DAA}.cert .sl,.cert .certid{color:#5C584F}.cert .sig{border-color:#1A1915}
   .qrimg{border-color:transparent}
 }
-@media print{.cert::before{border-color:#17458F}}
+@media print{.cert::before{border-color:#005DAA}}@media print{.cert::before{border-color:#005DAA}}
 </style>
 
 <div id="app"></div>
@@ -634,7 +644,7 @@ td.n,th.n,.ledger td.num{text-align:right}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SECT=['Creative','Events','Finance','Community'];
-const SECTOR_LABEL={Events:'Events & Operations',Finance:'Finance & Marketing',Community:'Community & Partnership',Creative:'Creative & Media'};
+const SECTOR_LABEL={Events:'Events & Operations',Finance:'Finance & Marketing',Community:'Community & Partnership',Creative:'Art & Design'}; /* Creative = the Art & Design division */
 const SL=s=>SECTOR_LABEL[s]||s||'';
 const LV=['Novice Interactor','Active Change Maker','Community Leader','Rotary Ambassador'];
 const LVMIN=[0,10,25,50];
@@ -723,8 +733,13 @@ const TABS={
   vol:[['events','Events'],['status','My status']],
   lead:[['review','Approvals'],['roll','Roll-call'],['events','Events'],['sroles','Sector roles'],['tasks','Checklists'],['qr','Check-in code'],['sector','Sectors'],['vault','Vault']],
   pres:[['center','Command center'],['over','Overrides'],['props','Proposals'],['treasury','Treasury'],['attend','Attendance'],['roster','Roster'],['audit','Audit log'],['inbox','Feedback inbox'],['vault','Vault'],['export','Export'],['certs','Certificates']]};
-/* Shown in the bar; every other tab sits under "More" (still inside the same nav). */
-const MAIN_TABS={member:['home','events','feed','cert'],lead:['review','events','roll','qr'],pres:['center','over','roster','treasury'],vol:['events','status']};
+/* Navigation: five headings, every page listed under one of them (no hidden menus). */
+const NAV_GROUPS=[['dash','Dashboard'],['div','Divisions & Chat'],['events','Events & QR'],['roster','Roster & Approvals'],['pass','My Passport']];
+const TAB_GROUP={center:'dash',home:'dash',feed:'dash',vault:'dash',status:'pass',
+  roles:'div',sroles:'div',sector:'div',tasks:'div',feedback:'div',
+  events:'events',propose:'events',props:'events',qr:'events',roll:'events',attend:'events',
+  review:'roster',over:'roster',roster:'roster',treasury:'roster',audit:'roster',inbox:'roster',export:'roster',certs:'roster',
+  cert:'pass'};
 /* The Finance Head also gets the Treasury. Admin accounts are outside the money, audit, roll-call and feedback tools, so those tabs are not shown to them. */
 function tabsFor(r){
   let t=TABS[r].slice();
@@ -740,14 +755,14 @@ function render(){
   maybeStats();maybeCert();maybeExport();maybeMod();
   const cnt={review:pending(S.lead).length,over:pending().length+flagged().length+otReq().length,props:((MOD.d.props&&MOD.d.props.proposals)||[]).filter(p=>p.status==='pending').length};
   const dotOf=k=>{const n=(r==='lead'&&k==='review')?cnt.review:(r==='pres'&&k==='over')?cnt.over:(r==='pres'&&k==='props')?cnt.props:0;return n?`<span class="dot">${n}</span>`:''};
-  const main=MAIN_TABS[r]||[],vis=main.map(k=>tabs.find(x=>x[0]===k)).filter(Boolean),more=tabs.filter(x=>!main.includes(x[0]));
-  const inMore=more.find(x=>x[0]===tab),moreDots=more.reduce((a,[k])=>a+((r==='pres'&&k==='props')?cnt.props:0),0);
+  /* every page, grouped under five headings; empty groups are left out */
+  const groups=NAV_GROUPS.map(([g,label])=>[label,tabs.filter(([k])=>(TAB_GROUP[k]||'dash')===g)]).filter(([,items])=>items.length);
   const roles=roleChoices(),initials=String(S.user.name||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-  $('#app').innerHTML=`
-  <header class="top"><div class="top-in">
-    <div class="brand"><img class="mark" src="/crest.webp" alt="Orkhon Khasu Interact Club crest" width="32" height="32"><div><b>Interact Club</b><small>Orkhon Khasu</small></div><i class="live" aria-hidden="true" title="Live data"></i><span class="sr-only">Live data</span></div>
-    <nav class="tabs" role="tablist">${vis.map(([k,n])=>`<button role="tab" aria-selected="${tab===k}" data-act="tab" data-t="${k}">${n}${dotOf(k)}</button>`).join('')}${more.length?`<button class="tabmore${inMore?' on':''}" data-act="more" aria-haspopup="true" aria-expanded="false">${inMore?inMore[1]:'More'}${moreDots&&!inMore?`<span class="dot">${moreDots}</span>`:''}<i class="chev" aria-hidden="true"></i></button><div class="menu" role="menu" aria-label="More pages" hidden>${more.map(([k,n])=>`<button role="menuitem" class="menuitem${tab===k?' on':''}" ${tab===k?'aria-current="page" ':''}data-act="tab" data-t="${k}">${n}${dotOf(k)}</button>`).join('')}</div>`:''}</nav>
-    <div class="acct"><button class="avatar" data-act="acct" aria-haspopup="true" aria-expanded="false" aria-label="Account: ${esc(S.user.name)}">${esc(initials)}</button>
+  $('#app').innerHTML=`<div class="shell">
+  <header class="top side" data-menuroot>
+    <div class="brand"><img class="mark" src="/crest.webp" alt="Orkhon Khasu Interact Club crest" width="34" height="34"><div><b>Interact Club</b><small>Orkhon Khasu</small></div><i class="live" aria-hidden="true" title="Live data"></i><span class="sr-only">Live data</span></div>
+    <nav class="tabs" role="tablist">${groups.map(([label,items])=>`<div class="navgroup" role="presentation"><span class="navhead">${esc(label)}</span>${items.map(([k,n])=>`<button role="tab" aria-selected="${tab===k}" data-act="tab" data-t="${k}"><span>${n}</span>${dotOf(k)}</button>`).join('')}</div>`).join('')}</nav>
+    <div class="acct"><button class="acctbtn" data-act="acct" aria-haspopup="true" aria-expanded="false" aria-label="Account: ${esc(S.user.name)}"><span class="avatar" aria-hidden="true">${esc(initials)}</span><span class="who"><b>${esc(S.user.name)}</b><small>${esc(ROLE_LABEL[S.user.role]||S.user.role)}</small></span></button>
       <div class="menu acctmenu" role="menu" aria-label="Account" hidden>
         <div class="menuhead"><b>${esc(S.user.name)}</b><span>${esc(ROLE_LABEL[S.user.role]||S.user.role)}${S.user.sector?` · ${esc(SL(S.user.sector))}`:''}</span></div>
         ${roles.length>1?`<div class="menusec"><span class="eyebrow">View as</span><div class="roles" role="group" aria-label="View the app as">${roles.map(([k,n])=>`<button class="menuitem${r===k?' on':''}" data-act="role" data-r="${k}" aria-pressed="${r===k}">${n}</button>`).join('')}</div>
@@ -756,10 +771,10 @@ function render(){
         ${S.user.role==='admin'?'<button class="menuitem" data-act="admin">Admin Panel</button>':''}
         <button class="menuitem" data-act="logout">Log out</button>
       </div></div>
-  </div></header>
+  </header>
   <main class="wrap">
     <div id="view" class="stack" style="gap:16px">${VIEW[r][tab]()}</div>
-  </main>`;
+  </main></div>`;
   afterRender();
 }
 
@@ -1228,7 +1243,7 @@ const SECTOR_INFO={
  Events:{en:['Events & Operations','Plans and runs club events: venues, setup, schedules and the volunteers on the day.'],mn:['Арга хэмжээ, зохион байгуулалт','Клубын арга хэмжээг төлөвлөж, байр, бэлтгэл, хуваарь, тухайн өдрийн сайн дурынхныг зохион байгуулна.']},
  Community:{en:['Community & Partnership','Works with partner organisations, shelters and schools across the city.'],mn:['Олон нийт, түншлэл','Хот даяарх түнш байгууллага, асрамжийн газар, сургуулиудтай хамтран ажиллана.']},
  Finance:{en:['Finance & Marketing','Keeps the open treasury ledger, runs fundraisers and tells the club’s story.'],mn:['Санхүү, маркетинг','Нээлттэй санхүүгийн бүртгэл хөтөлж, хандивын аян зохион байгуулж, клубын түүхийг түгээнэ.']},
- Creative:{en:['Creative & Media','Design, photography and film for every project the club runs.'],mn:['Бүтээлч, медиа','Клубын төсөл бүрийн дизайн, гэрэл зураг, бичлэгийг хариуцна.']}};
+ Creative:{en:['Art & Design','Design, photography and film for every project the club runs.'],mn:['Бүтээлч, медиа','Клубын төсөл бүрийн дизайн, гэрэл зураг, бичлэгийг хариуцна.']}};
 const SECTOR_ORDER=['Events','Community','Finance','Creative'];
 const PUB={data:null,err:'',loading:false};
 let LANG='en';try{const v=localStorage.getItem('okic.lang');if(v==='mn'||v==='en')LANG=v}catch(e){}
@@ -1803,11 +1818,13 @@ function menuToggle(btn){const m=btn&&btn.nextElementSibling;if(!m||!m.classList
   const wasOpen=!m.hidden;closeMenus();if(wasOpen)return;
   m.hidden=false;btn.setAttribute('aria-expanded','true');
   /* placed against the header row, so the sideways-scrolling tab row cannot clip it */
-  const box=btn.closest('.top-in'),pr=box.getBoundingClientRect(),br=btn.getBoundingClientRect();
-  m.style.top=(br.bottom-pr.top+6)+'px';m.style.left=Math.max(8,Math.min(br.left-pr.left,pr.width-m.offsetWidth-8))+'px';
+  const box=btn.closest('[data-menuroot]')||document.body,pr=box.getBoundingClientRect(),br=btn.getBoundingClientRect();
+  const below=window.innerHeight-br.bottom>m.offsetHeight+12;
+  m.style.top=(below?br.bottom-pr.top+6:br.top-pr.top-m.offsetHeight-6)+'px';
+  m.style.left=Math.max(8,Math.min(br.left-pr.left,Math.max(8,window.innerWidth-pr.left-m.offsetWidth-8)))+'px';
   const f=m.querySelector('button,select');if(f)f.focus()}
 function afterRender(){if(!document.querySelector)return; /* (test harness has no DOM) */
-  const a=document.querySelector('.tabs [aria-selected="true"], .tabs .tabmore.on');
+  const a=document.querySelector('.tabs [aria-selected="true"]');
   if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'center'});
   syncTop()}
 function syncTop(){const top=document.querySelector&&document.querySelector('.top');if(top)top.classList.toggle('scrolled',(window.scrollY||0)>4)}
