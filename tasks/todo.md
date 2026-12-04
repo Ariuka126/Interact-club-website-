@@ -1,138 +1,95 @@
-# Todo: Hardening the grants + QR check-in release
+# Todo: Club v2
 
-Plan: `tasks/plan.md`. Verification command for every task: `npm test` (runs all.js, every suite).
-Browser checks use the Playwright harness pattern from this session (real page, /api routed into the harness).
+Plan: `tasks/plan.md`. Every task: failing test first (`v2.js` suite), then code, then `npm test` (all suites) green,
+then one commit. Browser checks use the Playwright harness (real page, `/api` routed into the real routes).
 
-## Phase 1: Fix what this release can break
+## [x] T0 Migration `007_club_v2.sql`
+Verified on a throwaway Postgres 16: applies after schema.sql + 006, re-runs cleanly, backfills divisions from
+sectors and terms on old rows, refuses stray event-less logs / duplicate check-ins / reverse duplicate friendships /
+a second current term / empty or unknown-division messages; `anon` cannot read new tables.
 
-## Task 1: Bootstrap survives a missing migration
-**Description:** If `006_hour_grants.sql` has not run, `/api/bootstrap` must still load the app (grants simply absent),
-and the server must log exactly which migration is missing at startup.
-**Acceptance criteria:**
-- [x] With the grant columns missing, `GET /api/bootstrap` returns 200 and every screen renders
-- [x] Startup logs `[schema] run 006_hour_grants.sql` once when the columns are missing; silent when present
-- [x] Grant and check-in endpoints return a clear 503 ("ask an admin to run the latest migration") instead of a 500
-**Verification:**
-- [x] Tests pass: `npm test` (new harness case where `hour_logs` rejects the grant columns)
-- [x] Manual check: harness run with the columns stripped; member, lead and President screens load
-**Dependencies:** None
-**Files likely touched:** `bootstrap.js`, `supabase.js`, `hours.js`, `events.js`, `grants.js`
-**Estimated scope:** M
+## [ ] T1 Schema guard + harness support
+- [ ] `K.hasV2Schema(sb)` (cached, re-checks every 60 s) like `hasGrantColumns`; bootstrap exposes `features.v2`
+- [ ] `harness.js` knows the new tables (+ uniques) and the new routers
+- [ ] Without 007: every v2 route → 503 naming `007_club_v2.sql`; app still loads
+Verify: `npm test`; v2.js "no migration" cases. Files: `lib.js`, `bootstrap.js`, `harness.js`, `v2.js`, `all.js`. Size: S
 
-## Task 2: Grants are labelled correctly in Recent decisions
-**Description:** Overrides → Recent decisions lists grants as "President grant: <reason>" (and door check-ins as
-"<event> · QR check-in"), never "Deleted event".
-**Acceptance criteria:**
-- [x] `GET /api/hours/decided` returns `event: null`, `grant: {type, reason}` for event-less grants
-- [x] The Overrides screen shows "President grant: <reason>" for them
-**Verification:**
-- [x] Tests pass: `npm test` (grants.js: grant then open Overrides, text matches, no "Deleted event")
-**Dependencies:** None
-**Files likely touched:** `hours.js`, `public/index.html`, `grants.js`
-**Estimated scope:** S
+## [ ] T2 Visual system + desktop sidebar
+- [ ] New tokens (paper `#F7F5F0` / obsidian `#111110`, `#005DAA`, gold `#F7A81B`, ink); mono only for hours/times/IDs
+- [ ] Left sidebar with 5 headings listing every page for the role; no "More"; active item obvious
+- [ ] All tab keys still inside `<nav class="tabs" role="tablist">`; role switcher stays in the account menu
+Verify: `npm test`; screenshots desktop light/dark. Files: `public/index.html`, `grants.js` (nav assertions). Size: M
 
-## Task 3: A President can revoke a mistaken grant
-**Description:** Revoking sets the grant to `rejected` with a written reason; totals drop immediately; nothing is deleted.
-**Acceptance criteria:**
-- [x] New migration relaxes `hour_logs_event_or_grant_check` to allow `approved` or `rejected` for event-less grants (schema.sql too)
-- [x] Override → rejected on a grant succeeds (200), is audit-logged with the reason, and totals/stats/certificate/CSV drop
-- [x] Overriding a grant back to `pending` is refused with a clear 400 (a grant has no reviewer queue)
-**Verification:**
-- [x] Tests pass: `npm test`
-- [x] Manual check: grant 2 h → Command Center total +2 → revoke → total back
-**Dependencies:** Task 2
-**Files likely touched:** `007_grant_revoke.sql`, `schema.sql`, `hours.js`, `public/index.html`, `grants.js`
-**Estimated scope:** M
+## [ ] T3 Mobile shell + feedback states
+- [ ] Bottom bar (Home, Divisions, Scan (centre), Events, Passport) under 760 px; "All pages" sheet for the rest
+- [ ] Skeleton screen while bootstrap loads (cold start); buttons disable + show progress until the request ends
+- [ ] Toasts for the named actions ("Hours approved", "Joined Art & Design", "Checked into Stage Setup")
+Verify: `npm test`; 390 px screenshots; double-click a submit → one request. Files: `public/index.html`, `v2.js`. Size: M
 
-## Checkpoint A: Safe to deploy
-- [x] `npm test` green
-- [x] App loads against a DB without 006 (Task 1); with 006 + 007, grant → see → revoke works
-- [x] Review with human before Phase 2 (answers to Open Questions 1–4 needed)
+### Checkpoint A — existing checks green; new shell reviewed on desktop / phone / dark
 
-## Phase 2: Make door check-in trustworthy and complete
+## [ ] T4 Divisions hub
+- [ ] `GET /api/divisions` (all four: leads, member count, term hours, active tasks, my membership)
+- [ ] `POST /api/divisions/:key/join|leave` (members), `POST /api/divisions/:key/members` assign/remove/make lead (pres; leads for their own)
+- [ ] Hub view: leads, members, hours, tasks; "Join Art & Design" toast
+Verify: `npm test` (permissions, term scoping). Files: `divisions.js`, `server.js`, `public/index.html`, `v2.js`. Size: M
 
-## Task 4: Signed member badges
-**Description:** The badge QR carries `interact-member:<id>.<hmac>`; `POST /api/events/checkin` accepts a `badge` string
-and verifies the signature, so a hand-made code cannot check someone in.
-**Acceptance criteria:**
-- [x] `GET /api/me/badge` returns the signed token for the logged-in member only
-- [x] Check-in with a valid badge → 201; tampered id or signature → 400 "not a valid club badge"; roster fallback (officer picks a name) still works by `userId`
-- [x] Badge dialog renders the signed token; scanner sends it unchanged
-**Verification:**
-- [x] Tests pass: `npm test`
-- [x] Manual check: Chromium fake-camera scan of a real badge → checked in; scan of a plain `interact-member:5` → refused
-**Dependencies:** Checkpoint A
-**Files likely touched:** `lib.js`, `people.js`, `events.js`, `public/index.html`, `grants.js`
-**Estimated scope:** M
+## [ ] T5 Division chat (SSE)
+- [ ] `GET /api/divisions/:key/messages?before=` history (members of that division, officers)
+- [ ] `POST …/messages` (1–1000 chars, rate-limited), `POST …/messages/:id/pin`, `DELETE …/messages/:id` (lead/pres, soft)
+- [ ] `GET …/stream` SSE: new/pinned/deleted events, heartbeat, `Last-Event-ID`; unread counts via `division_reads`
+- [ ] UI: initials avatar, role badge, mono timestamps, pinned bar, unread badges, auto-scroll unless reading history
+Verify: `npm test` (non-member refused, moderation, unread math); two browsers chatting live. Size: M
 
-## Task 5: Walk-in check-in at the door (approved: yes, capacity applies)
-**Description:** When a scanned member is not signed up, the dialog offers "Add as walk-in and check in", which signs
-them up and checks them in in one step, respecting capacity.
-**Acceptance criteria:**
-- [x] `POST /api/events/checkin` with `walkIn: true` creates the sign-up and the approved log atomically; full event → 409
-- [x] The scanner shows the walk-in button only on the "not signed up" response
-**Verification:**
-- [x] Tests pass: `npm test` (walk-in ok, full event refused, volunteer still refused)
-**Dependencies:** Task 4
-**Files likely touched:** `events.js`, `public/index.html`, `grants.js`
-**Estimated scope:** S
+## [ ] T6 Member pass + friends
+- [ ] `friend_code` (6 chars, no look-alike letters) created on first use; `GET /api/me/pass`
+- [ ] `GET /api/members/lookup?code=|badge=` → mini profile (name, divisions, L1–L4) — no email, no hours detail
+- [ ] `POST /api/friends` (request), `POST /api/friends/:id/accept|decline`, `DELETE /api/friends/:id`, `GET /api/friends` (shared divisions, mutual events)
+Verify: `npm test` (no self/duplicate, privacy of lookup). Size: M
 
-## Task 6: Presidents can start a door scan without switching views
-**Description:** Command Center lists today's active events with a "Scan QR Check-In" button that opens the same dialog.
-**Acceptance criteria:**
-- [x] Active events appear as one compact row in Command Center (no new card stack); empty state when none
-- [x] Button opens the existing scanner dialog; check-in works as a President
-**Verification:**
-- [x] Tests pass: `npm test` (e2e tiles test still matches; new row asserted)
-- [x] Manual check: screenshot of Command Center desktop + phone
-**Dependencies:** Task 4
-**Files likely touched:** `public/index.html`, `grants.js`
-**Estimated scope:** S
+## [ ] T7 Unified scanner
+- [ ] One scanner modal (html5-qrcode, existing SRI loader) + manual code box; recognises `ICH1.` (member), `ICHE.` (event), `ICHT.` (task), 6-char friend code, 6-digit task PIN
+- [ ] Opens from the bottom bar Scan button and the header; camera-permission and no-camera states
+Verify: `npm test` (dispatch per prefix via manual entry); fake-camera Chromium scan. Size: S
 
-## Checkpoint B: Club-night ready
-- [x] `npm test` green
-- [x] Real camera scan in Chromium of a signed badge; plain/forged badge refused
-- [x] Tried once on a real phone (iOS Safari and Android Chrome) over HTTPS
-- [x] Review with human
+### Checkpoint B — join a division, chat live in two browsers, scan each other, become friends
 
-## Phase 3: Polish
+## [ ] T8 Event join QR
+- [ ] Join token on create (and lazily for old events); `GET /api/events/:id/join-qr` (officers); full-screen projector view with Print
+- [ ] `POST /api/events/join {token}` → signup (`joined_via='qr'`, capacity + waiver rules), "My events" updates
+Verify: `npm test`. Size: S
 
-## Task 7: Dark mode borders readable
-**Description:** Replace hard-coded `#111` borders/shadows in the theme with `var(--ink)` (or dark-mode overrides) so cards, inputs and buttons are outlined in dark mode.
-**Acceptance criteria:**
-- [x] In `prefers-color-scheme: dark`, every card, input, button, tab and table has a visible border
-- [x] Light mode pixel-identical in the 12 reference screens
-**Verification:**
-- [x] Tests pass: `npm test`
-- [x] Manual check: before/after screenshots light + dark
-**Dependencies:** None (parallel-safe)
-**Files likely touched:** `public/index.html`
-**Estimated scope:** S
+## [ ] T9 Volunteer tasks + rotating check-in
+- [ ] CRUD `POST/PATCH/DELETE /api/tasks` (division lead for own division, pres; optional event; hours 0.25–12; pending/auto; capacity)
+- [ ] `GET /api/tasks/:id/token` (officer): token + 6-digit PIN for the current 45 s window; projector view with countdown
+- [ ] `POST /api/tasks/checkin {token|pin, taskId}` → `hour_logs` + `task_checkins`; one per member per task; confirmation screen
+Verify: `npm test` (expired/forged token, wrong division, capacity, auto vs pending, duplicate). Size: M
 
-## Task 8: Grants on the certificate and readable audit actions
-**Description:** The certificate's project list includes grant reasons; the audit log shows "Granted hours", "QR check-in", etc. instead of raw ids.
-**Acceptance criteria:**
-- [x] `GET /api/certificate/:id` projects include recent grant reasons (max 4 total, newest first)
-- [x] Audit view maps known action ids to labels; unknown ids still shown raw
-**Verification:**
-- [x] Tests pass: `npm test`
-**Dependencies:** None (parallel-safe)
-**Files likely touched:** `people.js`, `public/index.html`, `grants.js`
-**Estimated scope:** S
+## [ ] T10 Offline queue
+- [ ] Failed network on join/check-in → saved in `localStorage` ("Queued – will sync when online" badge)
+- [ ] Sync on `online` + app start; server accepts a queued task token ≤ 20 min after its window, forces `pending`, `offline=true`
+Verify: `npm test` (late/forged queued scans refused, queued ones pending); browser offline simulation. Size: S
 
-## Task 9: Dialog focus management
-**Description:** Opening any dialog moves focus to its first control; Tab stays inside; closing returns focus to the button that opened it.
-**Acceptance criteria:**
-- [x] Focus moves into the dialog on open and back to the opener on close (Esc, Close, scrim)
-- [x] Dialogs have an accessible name (`aria-labelledby` on the heading)
-**Verification:**
-- [x] Tests pass: `npm test`
-- [x] Manual check: keyboard-only run of grant, badge and scanner dialogs in Chromium
-**Dependencies:** None (parallel-safe)
-**Files likely touched:** `public/index.html`
-**Estimated scope:** S
+### Checkpoint C — an event night end to end, including a Wi-Fi drop
 
-## Checkpoint C: Complete
-- [x] All acceptance criteria met; `npm test` green
-- [x] Screenshots light / dark / phone reviewed
-- [x] Ready for PR
+## [ ] T11 Approvals drawer
+- [ ] Command Center "Pending approvals", "Flagged entries", "On the keeplist" are buttons opening a filtered drawer
+- [ ] `POST /api/hours/batch-review {ids, status, note}` (same rules as single review; per-id result); Approve, Reject with note, Batch approve selected
+- [ ] `?` tooltips: what flags an entry, what puts a member on the keeplist (from the attendance rule)
+Verify: `npm test`. Size: M
+
+## [ ] T12 My Passport
+- [ ] Member home → Passport: exact progress to next tier, earned badges, pass QR, friends, events attended
+- [ ] "Download certificate (PDF)" via jsPDF (pinned version + SRI), named `Certificate-<Name>.pdf`
+Verify: `npm test`; downloaded PDF opens and shows name/hours/ID. Size: M
+
+## [ ] T13 Academic terms
+- [ ] `GET/POST /api/terms`, make current, archive (pres); selector in the header (current by default)
+- [ ] Totals, leaderboard, roster, Command Center filtered by term; archived term = read-only (writes refused)
+Verify: `npm test` (two terms, totals split, archive refuses writes). Size: M
+
+## [ ] T14 Docs + final pass
+- [ ] README setup order (006 → 007) and features; `schema.sql` mirrors 007; final screenshots
+Verify: `npm test`. Size: S
+
+### Checkpoint D — all green, reviewed, ready to push
