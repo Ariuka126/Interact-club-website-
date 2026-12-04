@@ -384,6 +384,32 @@ a{color:var(--link);text-decoration-color:rgba(0,93,170,.3)} a:hover{color:var(-
 .hubcols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .initials{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font:600 10px/1 var(--f-body);vertical-align:middle}
 @media(max-width:900px){.divgrid{grid-template-columns:1fr;gap:14px}.divlist{position:static;flex-direction:row;overflow-x:auto;scrollbar-width:none}.divitem{flex:none;width:auto;min-width:170px}.hubcols{grid-template-columns:1fr}}
+/* chat */
+.chat{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;position:relative}
+.pins{background:var(--gold-soft);border-radius:10px;padding:10px 12px;font-size:13px}
+.pins p{margin-top:2px}
+.chatlist{max-height:380px;min-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-right:4px;scroll-behavior:smooth}
+.mday{display:flex;justify-content:center;margin:10px 0 4px}
+.mday span{font:500 11px/1 var(--f-body);color:var(--faint);background:var(--bg-2);border-radius:999px;padding:4px 10px}
+.msg{display:flex;gap:10px;padding:6px 6px;border-radius:10px}
+.msg:hover{background:var(--bg-2)}
+.msg.pinned{background:var(--gold-soft)}
+.msg .initials{flex:none;margin-top:2px}
+.msg.me .initials{background:var(--brand);color:#fff}
+.mmain{min-width:0;flex:1}
+.mhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mhead b{font-size:13.5px}
+.mhead time{font-size:11px;color:var(--faint)}
+.rbadge{font-size:10.5px;font-weight:600;color:var(--faint)}
+.rbadge.off{color:var(--brand)}
+.macts{margin-left:auto;display:none;gap:4px}
+.msg:hover .macts,.msg:focus-within .macts{display:inline-flex}
+.mbody{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.mbody i{color:var(--faint)}
+.newbelow{position:absolute;left:50%;transform:translateX(-50%);bottom:72px;border:0;background:var(--brand);color:#fff;border-radius:999px;padding:6px 14px;font:600 12px/1 var(--f-body);cursor:pointer}
+.composer{display:flex;gap:8px;align-items:flex-end}
+.composer textarea{min-height:42px;max-height:140px;resize:none;flex:1}
+@media(hover:none){.macts{display:inline-flex}}
 /* boot skeleton shaped like the shell */
 .boot{min-height:100vh}
 .bootside{display:flex;flex-direction:column;gap:14px;padding:24px 16px;border-right:1px solid var(--line)}
@@ -818,7 +844,7 @@ function render(){
   const r=S.role,tabs=tabsFor(r),tab=tabs.some(x=>x[0]===S.tab[r])?S.tab[r]:tabs[0][0];S.tab[r]=tab;
   maybeStats();maybeCert();maybeExport();maybeMod();
   const cnt={review:pending(S.lead).length,over:pending().length+flagged().length+otReq().length,props:((MOD.d.props&&MOD.d.props.proposals)||[]).filter(p=>p.status==='pending').length};
-  const dotOf=k=>{const n=(r==='lead'&&k==='review')?cnt.review:(r==='pres'&&k==='over')?cnt.over:(r==='pres'&&k==='props')?cnt.props:0;return n?`<span class="dot">${n}</span>`:''};
+  const dotOf=k=>{const n=(r==='lead'&&k==='review')?cnt.review:(r==='pres'&&k==='over')?cnt.over:(r==='pres'&&k==='props')?cnt.props:k==='div'?Object.values(DATA.unread||{}).reduce((a,b)=>a+b,0):0;return n?`<span class="dot">${n}</span>`:''};
   /* every page, grouped under five headings; empty groups are left out */
   const groups=NAV_GROUPS.map(([g,label])=>[label,tabs.filter(([k])=>(TAB_GROUP[k]||'dash')===g)]).filter(([,items])=>items.length);
   const roles=roleChoices(),initials=String(S.user.name||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
@@ -841,6 +867,7 @@ function render(){
     <div id="view" class="stack" style="gap:16px">${VIEW[r][tab]()}</div>
   </main></div>
   ${bottomBar(r,tabs,tab,cnt)}`;
+  if(S.chatWant&&tab==='div')ensureChat(S.chatWant);else if(CHAT.key)stopChat();
   afterRender();
 }
 
@@ -1889,7 +1916,7 @@ setInterval(()=>{if(!$('#myQr'))return;if(Date.now()>=BADGE_S.exp-1500)badgeFetc
 
 /* ---------- Divisions (club v2): four hubs, membership per term ---------- */
 function divisionsView(){return modBox('divs',d=>{
-  const list=d.divisions,cur=list.find(x=>x.key===S.div)||list.find(x=>x.mine)||list[0];S.div=cur.key;
+  const list=d.divisions,cur=list.find(x=>x.key===S.div)||list.find(x=>x.mine)||list[0];S.div=cur.key;S.chatWant=cur.mine||cur.canManage?cur.key:null;
   const archived=d.term&&d.term.archived,canJoin=!archived&&['member','lead','pres'].includes(S.user.role);
   const others=M.filter(m=>['member','lead','pres'].includes(m.role)&&!cur.members.some(x=>String(x.id)===m.id)).sort((a,b)=>a.name.localeCompare(b.name));
   return`<div class="sechead row between"><div><div class="eyebrow">${esc(d.term?d.term.label:'')}${archived?' · archived':''}</div><h2>Divisions</h2></div></div>
@@ -1912,9 +1939,47 @@ function divisionsView(){return modBox('divs',d=>{
    </section>
   </div>`})}
 const initialsOf=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-/* chat panel and unread badges are filled in by the chat module (T5); harmless placeholders until then */
-function chatPanel(){return''}
-function unreadBadge(){return''}
+/* ---------- division chat: history + live stream (Server-Sent Events) ---------- */
+let CHAT={key:null,msgs:[],pinned:[],mod:false,loading:false,err:'',es:null,more:false};
+const unreadOf=k=>(DATA.unread&&DATA.unread[k])||0;
+function unreadBadge(k){const n=unreadOf(k);return n?`<span class="dot" aria-label="${n} unread">${n>99?'99+':n}</span>`:''}
+const hhmm=ts=>{const d=new Date(ts);return isNaN(d)?'':d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
+const dayOf=ts=>{const d=new Date(ts);return isNaN(d)?'':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
+function msgHtml(m,prev){const mine=m.from&&String(m.from.id)===ME,newDay=!prev||dayOf(prev.at)!==dayOf(m.at);
+  const acts=!m.deleted&&(CHAT.mod||mine)?`<span class="macts">${CHAT.mod?`<button class="btn sm" data-act="chatpin" data-id="${m.id}" data-p="${m.pinned?'0':'1'}">${m.pinned?'Unpin':'Pin'}</button>`:''}<button class="btn sm bad" data-act="chatdel" data-id="${m.id}">Delete</button></span>`:'';
+  return`${newDay?`<div class="mday"><span>${esc(dayOf(m.at))}</span></div>`:''}<div class="msg${mine?' me':''}${m.pinned?' pinned':''}" data-id="${m.id}">
+   <span class="initials" aria-hidden="true">${esc(initialsOf(m.from.name))}</span>
+   <div class="mmain"><div class="mhead"><b>${esc(m.from.name)}</b>${m.from.badge?`<span class="rbadge${m.from.badge==='Member'?'':' off'}">${esc(m.from.badge)}</span>`:''}<time class="mono" datetime="${esc(m.at)}">${hhmm(m.at)}</time>${acts}</div>
+   <p class="mbody">${m.deleted?'<i>Message removed by a moderator</i>':esc(m.body)}</p></div></div>`}
+const listHtml=()=>CHAT.msgs.map((m,i)=>msgHtml(m,CHAT.msgs[i-1])).join('')||'<p class="muted small chatempty">No messages yet. Say hello to your division.</p>';
+const pinsHtml=()=>CHAT.pinned.length?`<div class="pins"><span class="navhead">Pinned</span>${CHAT.pinned.map(p=>`<p><b>${esc(p.from.name)}:</b> ${esc(p.body||'')}</p>`).join('')}</div>`:'';
+function chatPanel(cur){
+  const ready=CHAT.key===cur.key&&!CHAT.loading;
+  return`<section class="chat" aria-label="${esc(cur.name)} chat">
+   <div id="chatPins">${ready?pinsHtml():''}</div>
+   <div class="chatlist" id="chatList" role="log" aria-live="polite" aria-relevant="additions">${CHAT.err&&CHAT.key===cur.key?`<p class="err">${esc(CHAT.err)}</p>`:ready?listHtml():'<i class="skel" style="min-height:120px"></i>'}</div>
+   <button class="newbelow" id="newBelow" data-act="chatbottom" hidden>New messages ↓</button>
+   ${DATA.term&&DATA.term.archived?'':`<div class="composer"><textarea id="chatIn" rows="1" maxlength="1000" placeholder="Message ${esc(cur.name)}" aria-label="Message ${esc(cur.name)}"></textarea><button class="btn pri" data-act="chatsend">Send</button></div>`}
+  </section>`}
+function stopChat(){if(CHAT.es){try{CHAT.es.close()}catch(e){}}CHAT={key:null,msgs:[],pinned:[],mod:false,loading:false,err:'',es:null,more:false}}
+async function ensureChat(key){
+  if(CHAT.key===key)return;stopChat();CHAT.key=key;CHAT.loading=true;
+  try{const d=await api('/api/divisions/'+key+'/messages');if(CHAT.key!==key)return;CHAT.msgs=d.messages;CHAT.pinned=d.pinned;CHAT.mod=d.canModerate;CHAT.more=d.more}
+  catch(x){if(CHAT.key!==key)return;if(expired(x))return;CHAT.err=x.message}
+  CHAT.loading=false;render();chatToBottom();markRead();
+  if(typeof EventSource==='function'&&!CHAT.err){
+    const es=new EventSource('/api/divisions/'+key+'/stream');CHAT.es=es;
+    es.addEventListener('message',ev=>{if(CHAT.key!==key)return;const m=JSON.parse(ev.data);if(CHAT.msgs.some(x=>x.id===m.id))return;
+      const near=nearBottom();CHAT.msgs.push(m);paintChat();if(near||String(m.from.id)===ME){chatToBottom();markRead()}else{const b=$('#newBelow');if(b)b.hidden=false}});
+    es.addEventListener('update',ev=>{if(CHAT.key!==key)return;const m=JSON.parse(ev.data);const i=CHAT.msgs.findIndex(x=>x.id===m.id);if(i>-1)CHAT.msgs[i]=m;
+      CHAT.pinned=CHAT.pinned.filter(p=>p.id!==m.id);if(m.pinned)CHAT.pinned.unshift(m);paintChat()});}}
+function paintChat(){const l=$('#chatList');if(l)l.innerHTML=listHtml();const p=$('#chatPins');if(p)p.innerHTML=pinsHtml()}
+function nearBottom(){const l=$('#chatList');return!l||!l.scrollHeight||l.scrollHeight-l.scrollTop-l.clientHeight<80}
+function chatToBottom(){const l=$('#chatList');if(l&&l.scrollHeight!=null)l.scrollTop=l.scrollHeight;const b=$('#newBelow');if(b)b.hidden=true}
+let readT=null;
+function markRead(){const k=CHAT.key,last=CHAT.msgs.length?CHAT.msgs[CHAT.msgs.length-1].id:0;if(!k||!last)return;
+  if(DATA.unread)DATA.unread[k]=0;clearTimeout(readT);readT=setTimeout(()=>api('/api/divisions/'+k+'/read','POST',{lastId:last}).catch(()=>{}),400)}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target&&e.target.id==='chatIn'){e.preventDefault();A.chatsend()}});
 VIEW.member.div=divisionsView;VIEW.lead.div=divisionsView;VIEW.pres.div=divisionsView;
 
 /* ---------- header menus: "More" pages and the account menu ---------- */
@@ -1940,6 +2005,15 @@ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener(
 Object.assign(A,{
  more(d,btn){menuToggle(btn)},
  divsel(d){S.div=d.k;render()},
+ async chatsend(){const i=$('#chatIn'),body=i?String(i.value).trim():'',k=CHAT.key;if(!body||!k)return;
+  try{const r=await api('/api/divisions/'+k+'/messages','POST',{body});i.value='';
+   if(CHAT.key===k&&!CHAT.msgs.some(x=>x.id===r.message.id)){CHAT.msgs.push(r.message);paintChat()}chatToBottom();markRead()}
+  catch(x){if(!expired(x))toast(x.message)}},
+ chatpin(d){return api('/api/divisions/'+CHAT.key+'/messages/'+d.id+'/pin','POST',{pinned:d.p==='1'}).then(r=>{const i=CHAT.msgs.findIndex(x=>x.id===r.message.id);if(i>-1)CHAT.msgs[i]=r.message;
+   CHAT.pinned=CHAT.pinned.filter(p=>p.id!==r.message.id);if(r.message.pinned)CHAT.pinned.unshift(r.message);paintChat();toast(r.message.pinned?'Pinned for everyone':'Unpinned')},x=>toast(x.message))},
+ chatdel(d){if(!confirm('Delete this message for everyone?'))return;
+  return api('/api/divisions/'+CHAT.key+'/messages/'+d.id,'DELETE').then(r=>{const i=CHAT.msgs.findIndex(x=>x.id===r.message.id);if(i>-1)CHAT.msgs[i]=r.message;CHAT.pinned=CHAT.pinned.filter(p=>p.id!==r.message.id);paintChat();toast('Message deleted')},x=>toast(x.message))},
+ chatbottom(){chatToBottom();markRead()},
  divjoin(d){const n=(DATA.divisions.find(x=>x.key===d.k)||{}).name||d.k;return run(()=>api('/api/divisions/'+d.k+'/join','POST'),'Joined '+n).then(()=>refetch('divs'))},
  divleave(d){const n=(DATA.divisions.find(x=>x.key===d.k)||{}).name||d.k;return run(()=>api('/api/divisions/'+d.k+'/leave','POST'),'Left '+n).then(()=>refetch('divs'))},
  divmem(d){return run(()=>api('/api/divisions/'+d.k+'/members','POST',{action:d.a,userId:Number(d.u)}),{remove:'Removed from the division',lead:'Now a Division Lead',member:'Stood down as lead'}[d.a]||'Saved').then(()=>refetch('divs'))},

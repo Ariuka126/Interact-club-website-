@@ -140,4 +140,147 @@ router.post('/divisions/:key/members', joinLimiter, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ---------------------------------------------------------------------------
+// Division chat. Messages are saved first, then pushed to everyone watching that division over
+// Server-Sent Events. One in-process hub: fine for the single Render instance (needs a shared bus at 2+).
+// ---------------------------------------------------------------------------
+const hub = {
+  rooms: new Map(),                                  // division key -> Set of clients ({ write })
+  add(key, c) { (this.rooms.get(key) || this.rooms.set(key, new Set()).get(key)).add(c); },
+  remove(key, c) { const s = this.rooms.get(key); if (s) { s.delete(c); if (!s.size) this.rooms.delete(key); } },
+  send(key, event, data, id) {
+    const frame = (id != null ? `id: ${id}\n` : '') + `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+    for (const c of this.rooms.get(key) || []) { try { c.write(frame); } catch { this.remove(key, c); } }
+  },
+};
+
+const ROLE_BADGE = { pres: 'President', admin: 'Admin' };
+async function chatAccess(req, res) {
+  const key = divKey(req), u = req.user, sb = req.app.locals.supabase;
+  if (!key) { bad(res, 'Unknown division.', 404); return null; }
+  const term = await K.currentTerm(sb);
+  if (!term) { bad(res, 'No academic term is open yet.', 409); return null; }
+  const rows = await membersOf(sb, term.id);
+  const mine = rows.find(m => m.division_key === key && m.user_id === u.id);
+  const manage = canManage(rows, u, key);
+  if (!mine && !manage) { bad(res, `Join ${K.DIVISION_NAME[key]} to read its chat.`, 403); return null; }
+  return { key, term, rows, manage, sb, u };
+}
+async function shape(sb, rows, key, msgs) {
+  const ids = [...new Set(msgs.map(m => m.user_id).filter(Boolean))];
+  const users = ids.length ? await K.inBatches(ids, x => sb.from('users').select('id, name, role').in('id', x)) : [];
+  const by = new Map(users.map(x => [x.id, x]));
+  return msgs.map(m => {
+    const s = by.get(m.user_id);
+    const lead = rows.some(r => r.division_key === key && r.user_id === m.user_id && r.role === 'lead');
+    return {
+      id: m.id, at: m.created_at, pinned: !!m.pinned && !m.deleted_at, deleted: !!m.deleted_at,
+      body: m.deleted_at ? null : m.body,
+      from: s ? { id: s.id, name: s.name, badge: ROLE_BADGE[s.role] || (lead ? 'Division Lead' : 'Member') } : { id: null, name: 'Former member', badge: '' },
+    };
+  });
+}
+const MSG_COLS = 'id, division_key, user_id, body, pinned, deleted_at, created_at';
+
+router.get('/divisions/:key/messages', async (req, res, next) => {
+  try {
+    const a = await chatAccess(req, res); if (!a) return;
+    const before = K.toId(req.query.before);
+    let q = a.sb.from('division_messages').select(MSG_COLS).eq('division_key', a.key);
+    if (before) q = q.lt('id', before);
+    const { data, error } = await q.order('id', { ascending: false }).limit(50);
+    if (error) throw error;
+    const { data: pins, error: pErr } = await a.sb.from('division_messages').select(MSG_COLS).eq('division_key', a.key).eq('pinned', true).is('deleted_at', null).order('id', { ascending: false }).limit(5);
+    if (pErr) throw pErr;
+    res.set('Cache-Control', 'no-store');
+    res.json({ messages: await shape(a.sb, a.rows, a.key, data.slice().reverse()), pinned: await shape(a.sb, a.rows, a.key, pins), more: data.length === 50, canModerate: a.manage });
+  } catch (err) { next(err); }
+});
+
+const chatLimiter = rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'You are sending messages too fast. Wait a moment.' } });
+router.post('/divisions/:key/messages', chatLimiter, async (req, res, next) => {
+  try {
+    const a = await chatAccess(req, res); if (!a) return;
+    if (a.term.archived) return bad(res, 'This term is archived and read-only.', 409);
+    const body = typeof (req.body || {}).body === 'string' ? req.body.body.trim() : '';
+    if (!body || body.length > 1000) return bad(res, 'Write a message (up to 1000 characters).');
+    const { data, error } = await a.sb.from('division_messages').insert({ division_key: a.key, user_id: a.u.id, body, pinned: false }).select(MSG_COLS).maybeSingle();
+    if (error) throw error;
+    const [msg] = await shape(a.sb, a.rows, a.key, [data]);
+    hub.send(a.key, 'message', msg, msg.id);
+    res.status(201).json({ message: msg });
+  } catch (err) { next(err); }
+});
+
+async function moderate(req, res, next, change) {
+  try {
+    const a = await chatAccess(req, res); if (!a) return;
+    const id = K.toId(req.params.id);
+    const { data: m, error } = await a.sb.from('division_messages').select(MSG_COLS).eq('id', id).eq('division_key', a.key).maybeSingle();
+    if (error) throw error;
+    if (!m || m.deleted_at) return bad(res, 'Message not found.', 404);
+    const own = m.user_id === a.u.id;
+    if (!(a.manage || (change === 'delete' && own))) return bad(res, 'Only a Division Lead or a President can do that.', 403);
+    const upd = change === 'delete' ? { deleted_at: new Date().toISOString(), deleted_by: a.u.id, pinned: false } : { pinned: change === 'pin' };
+    const { data: after, error: uErr } = await a.sb.from('division_messages').update(upd).eq('id', id).select(MSG_COLS).maybeSingle();
+    if (uErr) throw uErr;
+    if (change === 'delete' && !own) await audit(a.sb, a.u, 'chat.delete', 'division_message', id, { division: a.key, author: m.user_id });
+    const [msg] = await shape(a.sb, a.rows, a.key, [after]);
+    hub.send(a.key, 'update', msg);
+    res.json({ message: msg });
+  } catch (err) { next(err); }
+}
+router.post('/divisions/:key/messages/:id/pin', (req, res, next) => moderate(req, res, next, (req.body || {}).pinned === false ? 'unpin' : 'pin'));
+router.delete('/divisions/:key/messages/:id', (req, res, next) => moderate(req, res, next, 'delete'));
+
+// I have read up to message <lastId> (drives the unread badges)
+router.post('/divisions/:key/read', async (req, res, next) => {
+  try {
+    const a = await chatAccess(req, res); if (!a) return;
+    const lastId = Number((req.body || {}).lastId);
+    if (!Number.isInteger(lastId) || lastId < 0) return bad(res, 'Invalid message id.');
+    const { data: cur, error } = await a.sb.from('division_reads').select('last_read_id').eq('user_id', a.u.id).eq('division_key', a.key).maybeSingle();
+    if (error) throw error;
+    if (!cur) { const r = await a.sb.from('division_reads').insert({ user_id: a.u.id, division_key: a.key, last_read_id: lastId }); if (r.error) throw r.error; }
+    else if (lastId > cur.last_read_id) { const r = await a.sb.from('division_reads').update({ last_read_id: lastId }).eq('user_id', a.u.id).eq('division_key', a.key); if (r.error) throw r.error; }
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// Live stream: catch up after Last-Event-ID, then push new/changed messages; heartbeat keeps proxies open.
+router.get('/divisions/:key/stream', async (req, res, next) => {
+  try {
+    const a = await chatAccess(req, res); if (!a) return;
+    res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    if (res.flushHeaders) res.flushHeaders();
+    res.write('retry: 3000\n\n');
+    const since = K.toId(req.get && req.get('Last-Event-ID'));
+    if (since) {
+      const { data, error } = await a.sb.from('division_messages').select(MSG_COLS).eq('division_key', a.key).gt('id', since).order('id').limit(100);
+      if (!error) for (const m of await shape(a.sb, a.rows, a.key, data)) res.write(`id: ${m.id}\nevent: message\ndata: ${JSON.stringify(m)}\n\n`);
+    }
+    const client = { write: s => res.write(s) };
+    hub.add(a.key, client);
+    const beat = setInterval(() => { try { res.write(': ping\n\n'); } catch { /* closed */ } }, 25000);
+    req.on('close', () => { clearInterval(beat); hub.remove(a.key, client); });
+  } catch (err) { next(err); }
+});
+
+// unread counts for the divisions I belong to (sidebar and bottom-bar badges)
+async function unreadFor(sb, u, termId) {
+  const mine = await K.fetchAll(() => sb.from('division_members').select('division_key').eq('user_id', u.id).eq('term_id', termId).order('id'));
+  const reads = await K.fetchAll(() => sb.from('division_reads').select('division_key, last_read_id').eq('user_id', u.id).order('division_key'));
+  const last = new Map(reads.map(r => [r.division_key, r.last_read_id]));
+  const out = {};
+  for (const { division_key: k } of mine) {
+    const { count, error } = await sb.from('division_messages').select('id', { count: 'exact', head: true })
+      .eq('division_key', k).gt('id', last.get(k) || 0).is('deleted_at', null).neq('user_id', u.id);
+    if (error) throw error;
+    out[k] = count || 0;
+  }
+  return out;
+}
+
 module.exports = router;
+module.exports.hub = hub;
+module.exports.unreadFor = unreadFor;

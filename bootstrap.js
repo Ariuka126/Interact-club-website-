@@ -26,7 +26,8 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
         K.fetchAll(() => sb.from('divisions').select('key, name, name_mn, sort').order('sort')),
         term ? K.fetchAll(() => sb.from('division_members').select('id, division_key, role').eq('user_id', u.id).eq('term_id', term.id).order('id')) : [],
       ]);
-      v2data = { term, divisions: divs, myDivisions: mine.map(m => m.division_key), myLeads: mine.filter(m => m.role === 'lead').map(m => m.division_key) };
+      v2data = { term, divisions: divs, myDivisions: mine.map(m => m.division_key), myLeads: mine.filter(m => m.role === 'lead').map(m => m.division_key),
+        unread: term ? await require('./divisions').unreadFor(sb, u, term.id) : {} };
     }
 
     const [users, events, signups, approved] = await Promise.all([

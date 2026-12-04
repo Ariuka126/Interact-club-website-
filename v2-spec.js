@@ -98,6 +98,49 @@ const row = (T, id) => T.users.find(u => u.id === id);
     t('a lead sees member controls and an Add box for their division', /data-act="divmem" data-k="Events" data-u="4" data-a="remove"/.test(lee.app()) && /id="divAdd"/.test(lee.app()) && !/data-a="lead"/.test(lee.app()));
   }
 
+  /* ================= T5: division chat ================= */
+  {
+    const { call, T } = world();
+    const div = require('./divisions');
+    const heard = []; const client = { write: s => heard.push(s) };
+    div.hub.add('Events', client);
+    const post = (u, body, key = 'Events') => call('POST', `/api/divisions/${key}/messages`, { user: row(T, u), body: { body } });
+    t('chat: outsiders cannot read or post; volunteers neither', (await call('GET', '/api/divisions/Events/messages', { user: row(T, 5) })).code === 403 && (await post(5, 'hi')).code === 403 && (await post(6, 'hi')).code === 403);
+    t('chat: empty or 1001-char messages refused', (await post(4, '   ')).code === 400 && (await post(4, 'x'.repeat(1001))).code === 400);
+    r = await post(4, 'Stage crew meets at 3 pm');
+    t('chat: a member posts; it is saved and pushed live to everyone watching', r.code === 201 && T.division_messages.length === 1 && heard.some(s => /event: message/.test(s) && /Stage crew meets at 3 pm/.test(s) && /"badge":"Member"/.test(s)), r.json);
+    await post(3, 'Bring gloves');
+    r = await call('GET', '/api/divisions/Events/messages', { user: row(T, 4) });
+    t('chat: history oldest first, with name, role badge and time', r.code === 200 && r.json.messages.map(m => m.body).join('|') === 'Stage crew meets at 3 pm|Bring gloves' && r.json.messages[1].from.badge === 'Division Lead' && r.json.messages[0].at && r.json.canModerate === false, r.json);
+    t('chat: a President can read any division (badge President)', (await call('GET', '/api/divisions/Creative/messages', { user: row(T, 2) })).code === 200 && (await post(2, 'Well done all')).json.message.from.badge === 'President');
+    const id1 = T.division_messages[0].id;
+    t('moderation: a member cannot pin; the lead pins (pushed as update)', (await call('POST', `/api/divisions/Events/messages/${id1}/pin`, { user: row(T, 4), body: {} })).code === 403 &&
+      (await call('POST', `/api/divisions/Events/messages/${id1}/pin`, { user: row(T, 3), body: {} })).code === 200 && T.division_messages[0].pinned === true && heard.some(s => /event: update/.test(s) && /"pinned":true/.test(s)));
+    r = await call('GET', '/api/divisions/Events/messages', { user: row(T, 4) });
+    t('chat: pinned announcements listed separately', r.json.pinned.length === 1 && r.json.pinned[0].id === id1);
+    t('moderation: the lead deletes (soft, audited, body hidden); authors may delete their own', (await call('DELETE', `/api/divisions/Events/messages/${id1}`, { user: row(T, 3) })).code === 200 && T.division_messages[0].deleted_at &&
+      T.audit_logs.some(a => a.action === 'chat.delete') && (await call('GET', '/api/divisions/Events/messages', { user: row(T, 4) })).json.messages[0].body === null &&
+      (await call('DELETE', `/api/divisions/Events/messages/${T.division_messages[1].id}`, { user: row(T, 4) })).code === 403);
+    await post(3, 'Doors open 2:30');
+    r = await call('GET', '/api/bootstrap', { user: row(T, 4) });
+    t('unread: messages from others since my last read (deleted ones not counted)', r.json.unread.Events === 3, r.json.unread); // lead x2 + President, not my own, not the deleted one
+    await call('POST', '/api/divisions/Events/read', { user: row(T, 4), body: { lastId: T.division_messages.at(-1).id } });
+    t('unread: marking read clears the badge', (await call('GET', '/api/bootstrap', { user: row(T, 4) })).json.unread.Events === 0);
+    div.hub.remove('Events', client);
+  }
+
+  /* T5 screens */
+  {
+    const { T, app } = world();
+    T.division_messages.push({ id: 1, division_key: 'Events', user_id: 3, body: 'Welcome to Events!', pinned: true, deleted_at: null, created_at: '2026-12-01T09:00:00Z' });
+    const mia = await openAs(app, T, row(T, 4)); await mia.go('member', 'div'); await mia.settle();
+    t('chat panel: history, pinned announcement, composer', /Welcome to Events!/.test(mia.app()) && /class="pins"/.test(mia.app()) && /id="chatIn"/.test(mia.app()) && /Division Lead/.test(mia.app()));
+    mia.setVal('chatIn', 'On my way'); await mia.act('chatsend');
+    t('sending from the composer saves the message', T.division_messages.some(m => m.body === 'On my way' && m.user_id === 4));
+    await mia.act('divsel', { k: 'Creative' });
+    t('a division I am not in shows no chat, just an invitation to join', !/id="chatIn"/.test(mia.app()) && /to read and post in its chat/.test(mia.text()));
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('CRASH', e && e.stack || e); process.exit(1); });
