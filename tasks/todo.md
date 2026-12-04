@@ -8,19 +8,19 @@ Verified on a throwaway Postgres 16: applies after schema.sql + 006, re-runs cle
 sectors and terms on old rows, refuses stray event-less logs / duplicate check-ins / reverse duplicate friendships /
 a second current term / empty or unknown-division messages; `anon` cannot read new tables.
 
-## [ ] T1 Schema guard + harness support
+## [x] T1 Schema guard + harness support
 - [ ] `K.hasV2Schema(sb)` (cached, re-checks every 60 s) like `hasGrantColumns`; bootstrap exposes `features.v2`
 - [ ] `harness.js` knows the new tables (+ uniques) and the new routers
 - [ ] Without 007: every v2 route → 503 naming `007_club_v2.sql`; app still loads
 Verify: `npm test`; v2.js "no migration" cases. Files: `lib.js`, `bootstrap.js`, `harness.js`, `v2.js`, `all.js`. Size: S
 
-## [ ] T2 Visual system + desktop sidebar
+## [x] T2 Visual system + desktop sidebar
 - [ ] New tokens (paper `#F7F5F0` / obsidian `#111110`, `#005DAA`, gold `#F7A81B`, ink); mono only for hours/times/IDs
 - [ ] Left sidebar with 5 headings listing every page for the role; no "More"; active item obvious
 - [ ] All tab keys still inside `<nav class="tabs" role="tablist">`; role switcher stays in the account menu
 Verify: `npm test`; screenshots desktop light/dark. Files: `public/index.html`, `grants.js` (nav assertions). Size: M
 
-## [ ] T3 Mobile shell + feedback states
+## [x] T3 Mobile shell + feedback states
 - [ ] Bottom bar (Home, Divisions, Scan (centre), Events, Passport) under 760 px; "All pages" sheet for the rest
 - [ ] Skeleton screen while bootstrap loads (cold start); buttons disable + show progress until the request ends
 - [ ] Toasts for the named actions ("Hours approved", "Joined Art & Design", "Checked into Stage Setup")

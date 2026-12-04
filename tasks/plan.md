@@ -68,9 +68,9 @@ PDF file (jsPDF, loaded on demand). Previous plan archived in `tasks/archive/`.
 
 ## Task list (vertical slices; details in `tasks/todo.md`)
 - [x] T0 Migration `007_club_v2.sql` (verified on Postgres 16: applies, re-runs, rules hold, anon locked out)
-- [ ] T1 Schema guard + harness support for v2 tables
-- [ ] T2 Visual system + desktop sidebar (5 groups, no More)
-- [ ] T3 Mobile bottom nav + "All pages" sheet + skeletons + toast/busy-button pattern
+- [x] T1 Schema guard + harness support for v2 tables
+- [x] T2 Visual system + desktop sidebar (5 groups, no More)
+- [x] T3 Mobile bottom nav + "All pages" sheet + skeletons + toast/busy-button pattern
 - Checkpoint A: existing 618 checks green, new shell on desktop/phone/dark
 - [ ] T4 Divisions hub (join/leave/assign, leads, members, hours, tasks)
 - [ ] T5 Division chat over SSE (history, post, pin/delete, unread badges, auto-scroll)

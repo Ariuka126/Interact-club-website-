@@ -46,6 +46,22 @@ const row = (T, id) => T.users.find(u => u.id === id);
     t('status needs a login', (await call('GET', '/api/v2/status', {})).code === 401);
   }
 
+  /* ================= T3: phone shell ================= */
+  {
+    const { T, app } = world();
+    const bb = b => { const m = /<nav class="bottombar"[\s\S]*?<\/nav>/.exec(b.app()); return m ? [...m[0].matchAll(/<button class="bb[^"]*" data-act="(\w+)"(?: data-t="(\w+)")?[^>]*>[\s\S]*?<span>([^<]+)<\/span>/g)].map(x => `${x[3]}:${x[2] || x[1]}`) : []; };
+    const mia = await openAs(app, T, row(T, 4));
+    t('bottom bar (member): Home, Divisions, Scan, Events, Passport go to real pages', bb(mia).join() === 'Home:home,Divisions:roles,Scan:scan,Events:events,Passport:cert', bb(mia));
+    const pat = await openAs(app, T, row(T, 2)); await pat.go('pres', 'center');
+    t('bottom bar (President): groups without pages open All pages instead', bb(pat).join() === 'Home:center,Divisions:pages,Scan:scan,Events:props,Passport:pages', bb(pat));
+    await pat.act('pages');
+    const listed = [...pat.modal().matchAll(/data-act="tab" data-t="(\w+)"/g)].map(m => m[1]);
+    t('All pages sheet lists every page of the view, grouped', /All pages/.test(pat.modal()) && listed.length === 11 && /navhead">Roster &amp; Approvals/.test(pat.modal()), listed);
+    await pat.act('tab', { t: 'audit' });
+    t('choosing a page closes the sheet and opens it', pat.modal() === '' && pat.X.S.tab.pres === 'audit');
+    t('the shell keeps the sidebar nav for wide screens', /<nav class="tabs" role="tablist">/.test(pat.app()) && /class="pagesbtn" data-act="pages"/.test(pat.app()));
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('CRASH', e && e.stack || e); process.exit(1); });
