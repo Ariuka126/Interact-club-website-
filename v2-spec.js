@@ -303,6 +303,38 @@ const row = (T, id) => T.users.find(u => u.id === id);
     t('the event card still offers its own check-in', /data-act="signup" data-id="1"|data-act="ci" data-id="1"/.test(mia.app()));
   }
 
+  /* ================= T11: approvals drawer ================= */
+  {
+    const { call, T, app } = world();
+    T.events.push({ id: 1, title: 'Fair', sector: 'Events', hours: 2, capacity: 50, volunteer_slots: 0, type: 'in', verification: '[]', is_active: 1 },
+      { id: 2, title: 'Mural', sector: 'Creative', hours: 2, capacity: 50, volunteer_slots: 0, type: 'in', verification: '[]', is_active: 1 });
+    T.hour_logs.push({ id: 1, user_id: 4, event_id: 1, hours: 2, day: 1, status: 'pending' }, { id: 2, user_id: 5, event_id: 1, hours: 2, day: 1, status: 'pending' },
+      { id: 3, user_id: 4, event_id: 2, hours: 2, day: 1, status: 'pending' }, { id: 4, user_id: 3, event_id: 1, hours: 2, day: 1, status: 'pending' });
+    const batch = (u, body) => call('POST', '/api/hours/batch-review', { user: row(T, u), body });
+    t('batch: status and ids are checked; rejecting needs a note', (await batch(3, { ids: [1], status: 'maybe' })).code === 400 && (await batch(3, { ids: [], status: 'approved' })).code === 400 && (await batch(3, { ids: [2], status: 'rejected' })).code === 400);
+    r = await batch(3, { ids: [1, 2, 3, 4], status: 'approved' });
+    t('batch: the lead approves their sector only, never their own hours', r.code === 200 && r.json.done === 2 && T.hour_logs.find(l => l.id === 1).status === 'approved' && T.hour_logs.find(l => l.id === 3).status === 'pending' &&
+      T.hour_logs.find(l => l.id === 4).status === 'pending' && r.json.results.find(x => x.id === 4).error === 'Your own hours.', r.json);
+    r = await batch(2, { ids: [3, 4], status: 'rejected', note: 'No photo proof' });
+    t('batch: a President rejects with a note (audited)', r.json.done === 2 && T.hour_logs.find(l => l.id === 3).status === 'rejected' && T.audit_logs.some(a => a.action === 'hours.reject' && a.details.note === 'No photo proof'));
+    t('batch: already-decided entries are reported, not changed', (await batch(2, { ids: [1], status: 'rejected', note: 'oops wrong' })).json.results[0].error === 'Already approved.');
+  }
+
+  /* T11 screens */
+  {
+    const { T, app } = world();
+    T.events.push({ id: 1, title: 'Fair', sector: 'Events', hours: 2, capacity: 50, volunteer_slots: 0, type: 'in', verification: '[]', is_active: 1 });
+    T.hour_logs.push({ id: 1, user_id: 4, event_id: 1, hours: 2, day: 1, status: 'pending', created_at: '2026-12-01T10:00:00Z' }, { id: 2, user_id: 5, event_id: 1, hours: 2, day: 1, status: 'pending', created_at: '2026-12-01T11:00:00Z' });
+    const pat = await openAs(app, T, row(T, 2)); await pat.go('pres', 'center');
+    t('Command Center: three tiles open drawers and explain their rule', ['pending', 'flagged', 'keep'].every(k => new RegExp(`data-act="drawer" data-k="${k}"`).test(pat.app())) && (pat.app().match(/class="tip"/g) || []).length === 3);
+    await pat.act('drawer', { k: 'pending' });
+    t('pending drawer: both entries with checkboxes and one-click buttons', /Pending approvals/.test(pat.modal()) && /id="bsel-1"/.test(pat.modal()) && /id="bsel-2"/.test(pat.modal()) && /Approve selected/.test(pat.modal()));
+    pat.setChecked('bsel-1', true); pat.setChecked('bsel-2', true); await pat.act('batch', { s: 'approved' });
+    t('Approve selected: both approved, toast, drawer refreshed', T.hour_logs.every(l => l.status === 'approved') && /Hours approved: 2/.test(pat.toast()) && /Nothing waiting/.test(pat.modal()), pat.toast());
+    await pat.act('drawer', { k: 'keep' });
+    t('keeplist drawer lists volunteers with Promote', /Vic Volunteer/.test(pat.modal()) && /data-act="promote" data-id="6"/.test(pat.modal()));
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('CRASH', e && e.stack || e); process.exit(1); });

@@ -72,7 +72,7 @@ Verify: `npm test` (late/forged queued scans refused, queued ones pending); brow
 
 ### Checkpoint C — an event night end to end, including a Wi-Fi drop
 
-## [ ] T11 Approvals drawer
+## [x] T11 Approvals drawer
 - [ ] Command Center "Pending approvals", "Flagged entries", "On the keeplist" are buttons opening a filtered drawer
 - [ ] `POST /api/hours/batch-review {ids, status, note}` (same rules as single review; per-id result); Approve, Reject with note, Batch approve selected
 - [ ] `?` tooltips: what flags an entry, what puts a member on the keeplist (from the attendance rule)

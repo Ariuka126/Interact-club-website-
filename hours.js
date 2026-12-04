@@ -226,6 +226,36 @@ router.post('/hours/:id/review', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Batch review (Command Center drawer): the same rules as one review, applied to each id.
+router.post('/hours/batch-review', async (req, res, next) => {
+  try {
+    const u = req.user, b = req.body || {}, sb = req.app.locals.supabase;
+    const status = String(b.status || '').toLowerCase();
+    if (!['approved', 'rejected'].includes(status)) return bad(res, "Status must be 'approved' or 'rejected'.");
+    const ids = Array.isArray(b.ids) ? [...new Set(b.ids.map(K.toId).filter(Boolean))] : [];
+    if (!ids.length || ids.length > 100) return bad(res, 'Choose between 1 and 100 entries.');
+    let note = null;
+    if (b.note != null && String(b.note).trim() !== '') { note = K.str(b.note, 3, 300); if (!note) return bad(res, 'A note is 3 to 300 characters.'); }
+    if (status === 'rejected' && !note) return bad(res, 'Write a short note saying why (the member sees it in the audit trail).');
+    const results = [];
+    for (const id of ids) {
+      const log = await loadLog(sb, id);
+      if (!log) { results.push({ id, ok: false, error: 'Entry not found.' }); continue; }
+      const ev = log.event_id ? await loadEvent(sb, log.event_id) : null;
+      if (!ev || !K.canManageSector(u, ev.sector)) { results.push({ id, ok: false, error: 'Not in your sector.' }); continue; }
+      if (log.user_id === u.id) { results.push({ id, ok: false, error: 'Your own hours.' }); continue; }
+      if (log.status !== 'pending') { results.push({ id, ok: false, error: `Already ${log.status}.` }); continue; }
+      const { data, error } = await sb.from('hour_logs').update({ status, reviewed_by: u.id, reviewed_at: new Date().toISOString() })
+        .eq('id', id).eq('status', 'pending').select('id').maybeSingle();
+      if (error) throw error;
+      if (!data) { results.push({ id, ok: false, error: 'Someone else reviewed it first.' }); continue; }
+      await audit(sb, u, status === 'approved' ? 'hours.approve' : 'hours.reject', 'hour_log', id, { userId: log.user_id, eventId: log.event_id, batch: true, note });
+      results.push({ id, ok: true });
+    }
+    res.json({ results, done: results.filter(r => r.ok).length });
+  } catch (err) { next(err); }
+});
+
 // Extended-shift requests are decided only by a President.
 router.post('/hours/:id/overtime', requireRole('pres'), async (req, res, next) => {
   try {

@@ -150,7 +150,7 @@ const row = (T, id) => T.users.find(u => u.id === id);
   ({ call, T, app } = world());
   const pat = await openAs(app, T, row(T, 2));
   await pat.go('pres', 'center');
-  t('command center: six metrics in one flat strip; the header row holds only + Grant Hours (no buttons repeating tabs)', /<div class="statstrip"[^>]*>(<div class="card tile"><b>[^<]*<\/b><span>[^<]*<\/span><\/div>){6}<\/div>/.test(pat.app()) &&
+  t('command center: six metrics in one flat strip; the header row holds only + Grant Hours (no buttons repeating tabs)', (pat.app().match(/<div class="card tile[^"]*"><b>[^<]*<\/b><span>[^<]*<\/span>/g) || []).length === 6 && /<div class="statstrip"/.test(pat.app()) &&
     /class="row between sechead">[\s\S]*Command center[\s\S]*\+ Grant Hours/.test(pat.app()) && !/Manage roster|Export report/.test(pat.app()), pat.app().slice(0, 1500));
   t('shell: sidebar with brand, every page and the account button; "Live data" kept for screen readers; no footer line', /<header class="top side"[\s\S]*class="brand"[\s\S]*<nav class="tabs" role="tablist">[\s\S]*<\/nav>[\s\S]*data-act="acct"[\s\S]*<\/header>/.test(pat.app()) &&
     /sr-only">Live data</.test(pat.app()) && !/class="foot"/.test(pat.app()));

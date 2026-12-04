@@ -390,6 +390,15 @@ a{color:var(--link);text-decoration-color:rgba(0,93,170,.3)} a:hover{color:var(-
 .tick.wait{background:var(--gold-soft)}
 .tick.wait::after{left:30px;top:16px;width:0;height:20px;border-width:0 4px 0 0;border-color:var(--gold-ink);transform:none;box-shadow:0 26px 0 -1px var(--gold-ink)}
 @media(max-width:760px){.qbadge{order:2;margin:0}}
+/* Command Center: clickable tiles, ? rules, drawer */
+.statstrip .tile{position:relative}
+.tilebtn{position:absolute;inset:0;border:0;background:transparent;cursor:pointer;border-radius:0}
+.tilebtn:hover{background:rgba(0,93,170,.05)}
+.tile .tip{position:absolute;top:10px;right:10px;width:18px;height:18px;border-radius:50%;background:var(--bg-2);color:var(--faint);font:600 11px/18px var(--f-body);text-align:center;cursor:help;z-index:1}
+.tile .tip:hover::after,.tile .tip:focus::after{content:attr(data-tip);position:absolute;right:0;top:24px;width:260px;padding:10px 12px;border-radius:10px;background:var(--ink);color:var(--bg);font:400 12.5px/1.45 var(--f-body);text-align:left;z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.2)}
+@media(min-width:760px){.sheet.drawer{position:fixed;right:0;top:0;bottom:0;max-height:100%;height:100%;width:min(560px,100%);border-radius:16px 0 0 16px}}
+.dtools{padding-bottom:6px;border-bottom:1px solid var(--line)}
+.dnote{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
 /* tasks */
 .tform{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
 .pin{font-size:15px;color:var(--muted)} .pin b{font-size:34px;letter-spacing:.2em;color:var(--ink);margin-left:8px}
@@ -1049,11 +1058,15 @@ VIEW.pres.center=()=>{
   const st=LIVE.stats,v=k=>st?st[k]:null,lv=v('levels'),lvTot=lv?lv.reduce((a,b)=>a+b,0):0;
   /* null = not loaded yet ("…" or "—" on error). A real 0 is shown as 0, never replaced. */
   const num=(x,max)=>x==null?(LIVE.err?'—':'…'):Number(x).toLocaleString(undefined,{maximumFractionDigits:max||0});
-  const T=(val,l)=>`<div class="card tile${val==='…'?' is-loading':''}"><b>${val}</b><span>${l}</span></div>`;
+  /* tiles: Pending approvals, Flagged entries and On the keeplist open a fast-action drawer; ? explains the rule */
+  const TIP={pending:'Hours members have submitted that a Sector Head has not approved or rejected yet.',
+    flagged:'Any member can anonymously flag a club-feed post that looks wrong. Its hours leave the feed until a President dismisses the flag or removes the hours.',
+    keep:'Volunteers who are not active members yet: new sign-ups, and members moved back after 3 roll-call absences in a row or 5 in total. A President promotes them.'};
+  const T=(val,l,k)=>`<div class="card tile${val==='…'?' is-loading':''}"><b>${val}</b><span>${l}</span>${k?`<button class="tilebtn" data-act="drawer" data-k="${k}" aria-label="Open ${l}"></button><span class="tip" tabindex="0" role="note" data-tip="${esc(TIP[k])}" aria-label="${esc(TIP[k])}">?</span>`:''}</div>`;
   return`<div class="row between sechead"><div><div class="eyebrow">President dashboard</div><h2>Command center</h2></div>
     ${grantBtn()}</div>
   ${LIVE.err?`<div class="empty err">Could not load live stats: ${esc(LIVE.err)} <button class="btn sm" data-act="statsretry">Retry</button></div>`:''}
-  <div class="statstrip" role="group" aria-label="Club at a glance">${T(num(v('totalHours'),1),'Total club hours')}${T(num(v('activeMembers')),'Active members')}${T(num(v('keeplist')),'On the keeplist')}${T(num(v('pendingApprovals')),'Pending approvals')}${T(num(v('flaggedEntries')),'Flagged entries')}${T(num(v('activeEvents')),'Events active')}</div>
+  <div class="statstrip" role="group" aria-label="Club at a glance">${T(num(v('totalHours'),1),'Total club hours')}${T(num(v('activeMembers')),'Active members')}${T(num(v('keeplist')),'On the keeplist','keep')}${T(num(v('pendingApprovals')),'Pending approvals','pending')}${T(num(v('flaggedEntries')),'Flagged entries','flagged')}${T(num(v('activeEvents')),'Events active')}</div>
   ${activeEventsRow()}
   <div class="grid">${leaderboard()}<section class="card stack"><h3>Members by level</h3>${LV.map((n,i)=>`<div><div class="row between"><span>L${i+1} ${n}</span><b class="mono">${lv?lv[i]:'…'}</b></div><div class="bar"><i style="width:${lv&&lvTot?lv[i]/lvTot*100:0}%"></i></div></div>`).join('')}</section></div>`};
 
@@ -1092,7 +1105,7 @@ function modal(h,wide){const box=$('#modal'),was=!!box.innerHTML;
     const f=sh&&sh.querySelector('input:not([type=hidden]),select,textarea,button:not([data-act=cic])')||sh&&sh.querySelector('button');if(f&&f.focus)f.focus({preventScroll:true})}
   else if(was){const o=modal.opener;modal.opener=null;if(o&&o.isConnected&&o.focus)o.focus({preventScroll:true})}}
 function stopCam(){if(CI&&CI.cam){CI.cam.getTracks().forEach(t=>t.stop());CI.cam=null}}
-function closeModal(){stopCam();stopScan();stopMScan();CI=null;S.pend=null;modal('')}
+function closeModal(){stopCam();stopScan();stopMScan();CI=null;S.pend=null;S.drawer=null;modal('')}
 function steps(e){return[...e.v,'review']}
 const STITLE={gps:'Confirm your location',qr:'Enter the live code',selfie:'Take a live photo',link:'Attach your work',review:'Review and submit'};
 function ciValid(){const e=EV(CI.eid),k=steps(e)[CI.i];
@@ -1142,7 +1155,7 @@ async function run(fn,ok){
   catch(x){if(expired(x))return false;toast(x.message||'Something went wrong');
     if(x.status===404||x.status===409){try{await reload();render()}catch(e){}}return false}
   try{await reload()}catch(x){if(expired(x))return false;toast('Saved, but the page could not refresh. Reload to see it.');return true}
-  render();loadStats();if(ok)toast(ok);return true}
+  render();loadStats();if(ok)toast(ok);if(S.drawer&&$('#modal').innerHTML)drawerModal(S.drawer);return true}
 function waiverModal(id){const e=EV(id);S.pend=id;modal(`<div class="row between"><div><div class="eyebrow">Required before check-in</div><h3>Participation waiver</h3></div><button class="btn sm" data-act="cic">Close</button></div>
   <p>${esc(e.t)} involves contact with animals or children. By signing, you agree to follow the host's safety rules, stay with your team, take no photos of children without a lead's approval, and follow volunteer conduct guidelines.</p>
   <label>Type your full name<input type="text" id="wname" data-in="wname" autocomplete="off"></label>
@@ -1194,6 +1207,14 @@ const A={
  pages(){pagesSheet()},
  /* Scan: officers open the door scanner for the first active event; members show their live badge (one scanner for everything arrives with T7) */
  mcode(){return handleCode(val('mCode'))},
+ drawer(d){drawerModal(d.k)},
+ async rejnote(d){const n=val('bnote').trim();if(n.length<3){toast('Write a short note first (box at the bottom)');const i=$('#bnote');if(i&&i.focus)i.focus();return}
+  return run(()=>api('/api/hours/batch-review','POST',{ids:[Number(d.id)],status:'rejected',note:n}),'Entry rejected')},
+ async batch(d){const ids=pending().map(l=>l.id).filter(id=>{const c=$('#bsel-'+id);return c&&c.checked});
+  if(!ids.length)return toast('Tick the entries first');const note=d.s==='rejected'?val('bnote').trim():undefined;
+  if(d.s==='rejected'&&(!note||note.length<3))return toast('Write a short note for the rejection');
+  let res=null;const ok=await run(async()=>{res=await api('/api/hours/batch-review','POST',{ids:ids.map(Number),status:d.s,note})});
+  if(ok&&res){const bad=res.results.filter(r=>!r.ok);toast((d.s==='approved'?'Hours approved':'Hours rejected')+': '+res.done+(bad.length?' · '+bad.length+' skipped ('+bad[0].error+')':''))}},
  qsync(){return syncQueue()},
  joinqr(d){return joinPoster(d.id)},
  vtfor(d){return tasksModal(d.id)},
@@ -1291,6 +1312,7 @@ const IN_={
  link(v){CI.link=v;ciSync()}, reason(v){CI.reason=v;ciSync()}, proof(v){CI.proof=v;ciSync()},
  wname(v){$('#wgo').disabled=!(v.trim().length>2&&$('#wok').checked)}};
 const CH={
+ bselall(v,t){const on=t.checked;pending().forEach(l=>{const c=$('#bsel-'+l.id);if(c)c.checked=on})},
  admrole(v,t){t.closest('tr').querySelectorAll('select')[1].disabled=!['lead','member'].includes(v)},
  lsec(v){S.lead=v;S.qrE=null;render()}, qre(v){S.qrE=v;render()},
  exs(v){S.exSec=v;render()}, exst(v){S.exSt=v;render()}, certm(v){S.certM=v;CERT.err='';render()},
@@ -2150,6 +2172,29 @@ function checkinDone(r){toast('Checked into '+r.task.title);
    <button class="btn pri" data-act="cic">Done</button></div>`)}
 CODE_HANDLERS['ICHT.']=txt=>taskCheckin({code:txt});
 CODE_HANDLERS.PIN=txt=>taskCheckin({pin:txt});
+/* ---------- Command Center drawer: pending approvals, flagged entries, keeplist ---------- */
+function drawerModal(k){S.drawer=k;const real=S.user.role==='pres';
+  const titles={pending:'Pending approvals',flagged:'Flagged entries',keep:'On the keeplist'};
+  let body='';
+  if(k==='pending'){const pl=pending().sort((a,b)=>a.ts-b.ts);
+    body=pl.length?`<div class="row between dtools"><label class="ck"><input type="checkbox" id="bselall" data-ch="bselall">Select all</label>
+      <span class="row" style="gap:6px"><button class="btn sm gold" data-act="batch" data-s="approved">Approve selected</button></span></div>
+      <div class="stack" style="gap:0">${pl.map(l=>{const e=EV(l.eid)||{t:'Event',sec:''},tk=l.task&&DATA.tasks&&DATA.tasks.get(l.task);
+        return`<div class="row between flat drow"><label class="ck" style="min-width:0;flex:1"><input type="checkbox" id="bsel-${l.id}" data-bsel="${l.id}">
+        <span style="min-width:0"><b>${esc(nameOf(l.mid))}</b> <span class="mono small">${f1(l.h)} h</span><span class="small muted" style="display:block">${esc(tk?tk.title+' · ':'')}${esc(e.t)} · ${esc(SL(e.sec))} · ${esc(fmt(l.ts))}</span></span></label>
+        <span class="row" style="gap:6px"><button class="btn sm pri" data-act="appr" data-id="${l.id}">Approve</button><button class="btn sm bad" data-act="rejnote" data-id="${l.id}">Reject…</button></span></div>`}).join('')}</div>
+      <div class="dnote"><label>Note for a rejection (required, shown in the audit log)<input type="text" id="bnote" maxlength="300" placeholder="e.g. No proof photo"></label>
+       <button class="btn sm bad" data-act="batch" data-s="rejected">Reject selected with this note</button></div>`
+      :'<div class="empty"><b>Nothing waiting.</b><span>New submissions will appear here.</span></div>'}
+  else if(k==='flagged'){const fl=flagged().filter(l=>EV(l.eid));
+    body=fl.length?fl.map(l=>`<div class="row between flat"><div style="min-width:0"><b>${esc(nameOf(l.mid))}</b> <span class="mono small">${f1(l.h)} h</span><span class="small muted" style="display:block">${esc(EV(l.eid).t)}</span></div>
+      <span class="row" style="gap:6px"><button class="btn sm" data-act="fkeep" data-id="${l.id}">Dismiss flag</button><button class="btn sm bad" data-act="fdel" data-id="${l.id}">Remove hours</button></span></div>`).join('')
+      :'<div class="empty"><b>No flagged entries.</b><span>Flags from the club feed land here.</span></div>'}
+  else{const vs=M.filter(m=>m.st==='keep').sort((a,b)=>(b.req-a.req)||a.name.localeCompare(b.name));
+    body=vs.length?vs.map(m=>`<div class="row between flat"><span><b>${esc(m.name)}</b>${m.req?' <span class="pill warn">Asked to be promoted</span>':''}</span>${real?`<button class="btn sm pri" data-act="promote" data-id="${m.id}">Promote to Active</button>`:''}</div>`).join('')
+      :'<div class="empty"><b>Nobody on the keeplist.</b><span>New sign-ups start here.</span></div>'}
+  modal(`<div class="row between"><div><div class="eyebrow">Command center</div><h3>${titles[k]}</h3></div><button class="btn sm" data-act="cic">Close</button></div>${body}`,true);
+  const sh=$('#modal').querySelector&&$('#modal').querySelector('.sheet');if(sh&&sh.classList)sh.classList.add('drawer')}
 /* the small profile card shown after a scan or a code lookup */
 function profileModal(r){const p=r.profile,st=r.me?'self':r.relation.state;
   const action=st==='self'?'<p class="muted small">This is your own pass.</p>':st==='friends'?'<span class="pill good">Friends</span>':st==='requested'?'<span class="pill">Request sent</span>'
