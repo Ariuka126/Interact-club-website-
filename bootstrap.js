@@ -17,6 +17,17 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
     const seesAll = staff || lead; // may see everyone's hour totals
     const g = await K.hasGrantColumns(sb); // false until 006_hour_grants.sql has run: the app still loads, without grants
     const LOG_COLS = g ? BASE_COLS + ', grant_type, grant_reason, grant_date' : BASE_COLS;
+    // club v2 (007): current term, the four divisions and the ones I belong to this term
+    const v2 = await K.hasV2Schema(sb);
+    let v2data = {};
+    if (v2) {
+      const term = await K.currentTerm(sb);
+      const [divs, mine] = await Promise.all([
+        K.fetchAll(() => sb.from('divisions').select('key, name, name_mn, sort').order('sort')),
+        term ? K.fetchAll(() => sb.from('division_members').select('id, division_key, role').eq('user_id', u.id).eq('term_id', term.id).order('id')) : [],
+      ]);
+      v2data = { term, divisions: divs, myDivisions: mine.map(m => m.division_key), myLeads: mine.filter(m => m.role === 'lead').map(m => m.division_key) };
+    }
 
     const [users, events, signups, approved] = await Promise.all([
       K.fetchAll(() => sb.from('users').select('id, name, role, sector, promotion_requested').order('id')),
@@ -69,7 +80,8 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     res.json({
       me: { id: u.id, name: u.name, role: u.role, sector: u.sector },
-      features: { grants: g },
+      features: { grants: g, v2 },
+      ...v2data,
       members: users.map(m => {
         const t = totals.get(m.id) || { in: 0, out: 0 };
         return {

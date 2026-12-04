@@ -88,6 +88,7 @@ app.use('/api', require('./proposals'));
 app.use('/api', require('./logistics'));
 app.use('/api', require('./feedback'));
 app.use('/api', require('./vault'));
+app.use('/api', require('./terms'));
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 // Only the public/ folder is served statically

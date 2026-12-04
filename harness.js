@@ -30,7 +30,9 @@ Module._load = function (r, ...a) {
 
 // ---------------- in-memory supabase ----------------
 const UNIQUE = { users: [['email']], signups: [['user_id', 'event_id']], hour_logs: [['user_id', 'event_id', 'day']], log_cheers: [['log_id', 'user_id']],
-  treasury_ledger: [['seq'], ['reverses_id']], attendance_logs: [['meeting_id', 'user_id']], role_applications: [['role_id', 'user_id']] };
+  treasury_ledger: [['seq'], ['reverses_id']], attendance_logs: [['meeting_id', 'user_id']], role_applications: [['role_id', 'user_id']],
+  academic_terms: [['label']], division_members: [['division_key', 'user_id', 'term_id']], division_reads: [['user_id', 'division_key']],
+  task_checkins: [['task_id', 'user_id']] };
 const APPEND_ONLY = new Set(['treasury_ledger', 'audit_logs']);   // the database triggers refuse every UPDATE and DELETE on these
 const CASCADE = { events: [['signups', 'event_id'], ['hour_logs', 'event_id'], ['logistics_tasks', 'event_id']], hour_logs: [['log_cheers', 'log_id'], ['log_comments', 'log_id']],
   logistics_tasks: [['logistics_tasks', 'parent_id']], meetings: [['attendance_logs', 'meeting_id']], sector_roles: [['role_applications', 'role_id']] };
@@ -84,11 +86,13 @@ function makeDb(T) {
 
 // ---------------- the backend, as a callable ----------------
 const TABLES = ['users', 'events', 'signups', 'hour_logs', 'log_cheers', 'log_comments', 'audit_logs', 'treasury_ledger', 'meetings', 'attendance_logs',
-  'sector_roles', 'role_applications', 'event_proposals', 'logistics_tasks', 'anonymous_feedback', 'resource_vault'];
+  'sector_roles', 'role_applications', 'event_proposals', 'logistics_tasks', 'anonymous_feedback', 'resource_vault',
+  'academic_terms', 'divisions', 'division_members', 'division_messages', 'division_reads', 'friendships', 'volunteer_tasks', 'task_checkins'];
 function loadApp(T) {
   for (const t of TABLES) if (!T[t]) T[t] = [];   // the real database has every table, even when a test does not use it
   for (const k of Object.keys(require.cache)) if (k.startsWith(BASE + path.sep) && !k.includes(path.sep + 'tests' + path.sep)) delete require.cache[k];
-  const GENERAL = ['bootstrap', 'events', 'hours', 'people', 'audit', 'treasury', 'attendance', 'sectorroles', 'proposals', 'logistics', 'feedback', 'vault'];
+  const GENERAL = ['bootstrap', 'events', 'hours', 'people', 'audit', 'treasury', 'attendance', 'sectorroles', 'proposals', 'logistics', 'feedback', 'vault',
+    'terms', 'divisions', 'friends', 'tasks'];
   const routers = [...GENERAL, 'admin', 'stats'].filter(f => fs.existsSync(path.join(BASE, f + '.js'))).map(f => ({ f, r: require(path.join(BASE, f + '.js')) }));
   const app = { locals: { supabase: makeDb(T) } };
   async function call(method, p, { user = null, body = {}, query = {} } = {}) {

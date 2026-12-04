@@ -83,6 +83,34 @@ async function hasGrantColumns(sb) {
 }
 const NEEDS_MIGRATION = 'This needs a database update. Ask an admin to run 006_hour_grants.sql in Supabase.';
 
+// Is 007_club_v2.sql applied (terms, divisions, chat, friends, tasks)? Same pattern: off until it runs, re-checked each minute.
+const SCHEMA2 = { ok: null, at: 0 };
+async function hasV2Schema(sb) {
+  if (SCHEMA2.ok === true) return true;
+  if (SCHEMA2.ok === false && Date.now() - SCHEMA2.at < 60000) return false;
+  let error = null;
+  try { ({ error } = await sb.from('academic_terms').select('id').limit(1)); } catch (e) { error = e; }
+  SCHEMA2.at = Date.now();
+  if (!error) return (SCHEMA2.ok = true);
+  if (/42P01|PGRST20[25]|academic_terms|does not exist|unknown table|schema cache/i.test(`${error.code} ${error.message}`)) {
+    if (SCHEMA2.ok !== false) console.error('[schema] club v2 tables are missing. Run 007_club_v2.sql in the Supabase SQL editor; divisions, chat, friends and tasks are off until then.');
+    return (SCHEMA2.ok = false);
+  }
+  throw error;
+}
+const NEEDS_V2 = 'This needs a database update. Ask an admin to run 007_club_v2.sql in Supabase.';
+// Express guard for every v2 route
+const requireV2 = async (req, res, next) => {
+  try { if (!(await hasV2Schema(req.app.locals.supabase))) return res.status(503).json({ error: NEEDS_V2 }); next(); } catch (e) { next(e); }
+};
+// The current academic term (null if none is marked current yet).
+async function currentTerm(sb) {
+  const { data, error } = await sb.from('academic_terms').select('id, label, starts_on, ends_on, is_current, archived').eq('is_current', true).maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+const DIVISION_NAME = { Creative: 'Art & Design', Events: 'Events & Operations', Finance: 'Finance & Marketing', Community: 'Community & Partnership' };
+
 // Supabase returns at most 1000 rows per request, so read big tables page by page.
 async function fetchAll(buildQuery) {
   const PAGE = 1000, rows = [];
@@ -149,6 +177,6 @@ const normalizeLink = v => {
 module.exports = {
   SECTORS, VERIFY, GPS_RADIUS_M, toId, isStaff, lvl, round2, canManageSector,
   str, num, int, list, safeJson, qrWindow, qrCode, qrValid, qrSecondsLeft, badgeToken, badgeUser, distanceM,
-  logHours, fetchAll, inBatches, hoursByUser, eventOut, hasGrantColumns, NEEDS_MIGRATION,
+  logHours, fetchAll, inBatches, hoursByUser, eventOut, hasGrantColumns, NEEDS_MIGRATION, hasV2Schema, NEEDS_V2, requireV2, currentTerm, DIVISION_NAME,
   isPres, canRunSector, SECTOR_LABEL, canTreasury, cents, normalizeLink,
 };
