@@ -371,6 +371,19 @@ a{color:var(--link);text-decoration-color:rgba(0,93,170,.3)} a:hover{color:var(-
 .menu .roles{display:flex;flex-direction:column;background:transparent;border:0;border-radius:0;padding:0;gap:1px}
 .menu .roles button[aria-pressed="true"]{background:transparent;box-shadow:none}
 .menuselect{padding:6px 10px 2px;font-size:12px} .menuselect select{margin-top:4px}
+/* divisions: list on the left, the open hub on the right */
+.divgrid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;align-items:start}
+.divlist{display:flex;flex-direction:column;gap:2px;position:sticky;top:24px}
+.divitem{display:flex;align-items:center;gap:8px;justify-content:space-between;width:100%;text-align:left;border:0;background:transparent;border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit}
+.divitem>span:first-child{display:flex;flex-direction:column;min-width:0;flex:1}
+.divitem small{color:var(--faint);font-size:12px}
+.divitem:hover{background:var(--bg-2)} .divitem.on{background:var(--surface);box-shadow:var(--lift)}
+.divitem.on b{color:var(--brand)}
+.hub{background:var(--surface);border-radius:var(--r);padding:24px;gap:18px}
+.hubtitle{font-size:22px}
+.hubcols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.initials{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font:600 10px/1 var(--f-body);vertical-align:middle}
+@media(max-width:900px){.divgrid{grid-template-columns:1fr;gap:14px}.divlist{position:static;flex-direction:row;overflow-x:auto;scrollbar-width:none}.divitem{flex:none;width:auto;min-width:170px}.hubcols{grid-template-columns:1fr}}
 /* boot skeleton shaped like the shell */
 .boot{min-height:100vh}
 .bootside{display:flex;flex-direction:column;gap:14px;padding:24px 16px;border-right:1px solid var(--line)}
@@ -693,7 +706,7 @@ const nameOf=id=>{const m=P(id);return m?m.name:'Former member'};
 
 /* Turn the server's answer into the shapes the screens use. All ids become strings. */
 function adopt(d){
-  ME=String(d.me.id);DATA.features=d.features||{};
+  ME=String(d.me.id);DATA.features=d.features||{};DATA.term=d.term||null;DATA.divisions=d.divisions||[];DATA.myDivs=(d.myDivisions||[]);
   M=d.members.map(m=>({id:String(m.id),name:m.name,role:m.role,st:ST_OF[m.role]||'active',sec:m.sector||'',in:m.in||0,out:m.out||0,req:!!m.req}));
   E=d.events.map(e=>({id:String(e.id),t:e.title,sec:e.sector,h:e.hours,cap:e.capacity,loc:e.location,date:e.dateLabel,type:e.type,v:e.verification,
     shifts:e.shifts||undefined,points:e.points||undefined,days:e.days>1?e.days:undefined,waiver:!!e.waiver,setup:!!e.setup,vol:e.volunteerSlots,
@@ -783,13 +796,15 @@ function pagesSheet(){const r=S.role,tabs=tabsFor(r),tab=S.tab[r];
 /* Navigation: five headings, every page listed under one of them (no hidden menus). */
 const NAV_GROUPS=[['dash','Dashboard'],['div','Divisions & Chat'],['events','Events & QR'],['roster','Roster & Approvals'],['pass','My Passport']];
 const TAB_GROUP={center:'dash',home:'dash',feed:'dash',vault:'dash',status:'pass',
-  roles:'div',sroles:'div',sector:'div',tasks:'div',feedback:'div',
+  div:'div',roles:'div',sroles:'div',sector:'div',tasks:'div',feedback:'div',
   events:'events',propose:'events',props:'events',qr:'events',roll:'events',attend:'events',
   review:'roster',over:'roster',roster:'roster',treasury:'roster',audit:'roster',inbox:'roster',export:'roster',certs:'roster',
   cert:'pass'};
 /* The Finance Head also gets the Treasury. Admin accounts are outside the money, audit, roll-call and feedback tools, so those tabs are not shown to them. */
+const v2On=()=>!!(DATA.features&&DATA.features.v2&&DATA.term);
 function tabsFor(r){
   let t=TABS[r].slice();
+  if(v2On()&&r!=='vol')t.splice(1,0,['div','Divisions']);
   if(r==='lead'&&S.user.role==='lead'&&S.user.sector==='Finance')t.splice(t.length-1,0,['treasury','Treasury']);
   if(S.user.role==='admin'){const hide=r==='pres'?['props','treasury','attend','audit','inbox']:r==='lead'?['roll','sroles']:[];t=t.filter(x=>!hide.includes(x[0]))}
   return t}
@@ -1497,6 +1512,7 @@ function needs(){
     case'member:roles':case'lead:sroles':return[['sroles','/api/sector-roles']];
     case'member:tasks':case'lead:tasks':{const id=taskEvent();return id?[['tasks:'+id,'/api/events/'+id+'/tasks']]:[]}
     case'pres:inbox':return[['inbox','/api/feedback']];
+    case'member:div':case'lead:div':case'pres:div':return[['divs','/api/divisions']];
     case'member:vault':case'lead:vault':case'pres:vault':return[['vault','/api/vault'+(real==='pres'?'?all=1':'')]];
     case'pres:over':return real==='pres'?[['decided','/api/hours/decided']]:[];
   }
@@ -1871,6 +1887,36 @@ function badgePaint(fresh){const box=$('#myQr');if(!box)return;const msg=$('#myQ
   if(msg&&BADGE_S.token)msg.textContent=`Live code · refreshes in ${Math.ceil(left)} s`}
 setInterval(()=>{if(!$('#myQr'))return;if(Date.now()>=BADGE_S.exp-1500)badgeFetch();else badgePaint()},500);
 
+/* ---------- Divisions (club v2): four hubs, membership per term ---------- */
+function divisionsView(){return modBox('divs',d=>{
+  const list=d.divisions,cur=list.find(x=>x.key===S.div)||list.find(x=>x.mine)||list[0];S.div=cur.key;
+  const archived=d.term&&d.term.archived,canJoin=!archived&&['member','lead','pres'].includes(S.user.role);
+  const others=M.filter(m=>['member','lead','pres'].includes(m.role)&&!cur.members.some(x=>String(x.id)===m.id)).sort((a,b)=>a.name.localeCompare(b.name));
+  return`<div class="sechead row between"><div><div class="eyebrow">${esc(d.term?d.term.label:'')}${archived?' · archived':''}</div><h2>Divisions</h2></div></div>
+  <div class="divgrid">
+   <nav class="divlist" aria-label="Divisions">${list.map(x=>`<button class="divitem${x.key===cur.key?' on':''}" data-act="divsel" data-k="${x.key}"${x.key===cur.key?' aria-current="true"':''}>
+     <span><b>${esc(x.name)}</b><small>${x.members.length} member${x.members.length===1?'':'s'} · <span class="mono">${f1(x.hours)} h</span></small></span>
+     ${x.mine?`<span class="chip">${x.mine==='lead'?'Lead':'Joined'}</span>`:''}${unreadBadge(x.key)}</button>`).join('')}</nav>
+   <section class="hub stack">
+    <div class="row between" style="align-items:flex-start"><div><h3 class="hubtitle">${esc(cur.name)}</h3>
+      <p class="muted small">${cur.leads.length?'Led by '+cur.leads.map(l=>esc(l.name)).join(' and '):'No Division Lead yet'} · ${cur.members.length} members · <span class="mono">${f1(cur.hours)} h</span> this term</p></div>
+     ${cur.mine==='member'&&canJoin?`<button class="btn sm" data-act="divleave" data-k="${cur.key}">Leave</button>`:!cur.mine&&canJoin?`<button class="btn pri" data-act="divjoin" data-k="${cur.key}">Join ${esc(cur.name)}</button>`:''}</div>
+    ${cur.mine||cur.canManage?chatPanel(cur):`<p class="note">Join ${esc(cur.name)} to read and post in its chat.</p>`}
+    <div class="hubcols">
+     <div class="stack" style="gap:8px"><h4>Active tasks</h4>${cur.tasks.length?cur.tasks.map(x=>`<div class="row between flat"><span>${esc(x.title)}</span><span class="mono small">${f1(x.hours)} h${x.mode==='auto'?' · auto':''}</span></div>`).join('')
+       :`<p class="muted small">No active tasks.${cur.canManage?' Create one from an event in Events & QR.':''}</p>`}</div>
+     <div class="stack" style="gap:8px"><h4>Members</h4>${cur.members.map(x=>`<div class="row between flat"><span><span class="initials" aria-hidden="true">${esc(initialsOf(x.name))}</span> ${esc(x.name)}${x.role==='lead'?' <span class="pill">Lead</span>':''}</span>
+       ${cur.canManage&&!archived&&String(x.id)!==ME?`<span class="row" style="gap:6px">${['pres','admin'].includes(S.user.role)?`<button class="btn sm" data-act="divmem" data-k="${cur.key}" data-u="${x.id}" data-a="${x.role==='lead'?'member':'lead'}">${x.role==='lead'?'Stand down':'Make lead'}</button>`:''}${x.role!=='lead'||['pres','admin'].includes(S.user.role)?`<button class="btn sm bad" data-act="divmem" data-k="${cur.key}" data-u="${x.id}" data-a="remove">Remove</button>`:''}</span>`:''}</div>`).join('')||'<p class="muted small">Nobody yet.</p>'}
+       ${cur.canManage&&!archived&&others.length?`<div class="row" style="margin-top:6px"><select id="divAdd" aria-label="Add a member" style="flex:1;min-width:0"><option value="">Add a member…</option>${others.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select><button class="btn sm" data-act="divadd" data-k="${cur.key}">Add</button></div>`:''}</div>
+    </div>
+   </section>
+  </div>`})}
+const initialsOf=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+/* chat panel and unread badges are filled in by the chat module (T5); harmless placeholders until then */
+function chatPanel(){return''}
+function unreadBadge(){return''}
+VIEW.member.div=divisionsView;VIEW.lead.div=divisionsView;VIEW.pres.div=divisionsView;
+
 /* ---------- header menus: "More" pages and the account menu ---------- */
 const MENU_TOGGLES=['more','acct'];
 const openMenu=()=>document.querySelector&&document.querySelector('#app .menu:not([hidden])');
@@ -1893,6 +1939,11 @@ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener(
 
 Object.assign(A,{
  more(d,btn){menuToggle(btn)},
+ divsel(d){S.div=d.k;render()},
+ divjoin(d){const n=(DATA.divisions.find(x=>x.key===d.k)||{}).name||d.k;return run(()=>api('/api/divisions/'+d.k+'/join','POST'),'Joined '+n).then(()=>refetch('divs'))},
+ divleave(d){const n=(DATA.divisions.find(x=>x.key===d.k)||{}).name||d.k;return run(()=>api('/api/divisions/'+d.k+'/leave','POST'),'Left '+n).then(()=>refetch('divs'))},
+ divmem(d){return run(()=>api('/api/divisions/'+d.k+'/members','POST',{action:d.a,userId:Number(d.u)}),{remove:'Removed from the division',lead:'Now a Division Lead',member:'Stood down as lead'}[d.a]||'Saved').then(()=>refetch('divs'))},
+ divadd(d){const v=val('divAdd');if(!v)return toast('Choose a member to add');return run(()=>api('/api/divisions/'+d.k+'/members','POST',{action:'add',userId:Number(v)}),'Added to the division').then(()=>refetch('divs'))},
  acct(d,btn){menuToggle(btn)},
  grantopen(){if(canGrant())grantModal()},
  async grantgo(d,btn){
