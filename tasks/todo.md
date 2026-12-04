@@ -65,7 +65,7 @@ Verify: `npm test`. Size: S
 - [ ] `POST /api/tasks/checkin {token|pin, taskId}` → `hour_logs` + `task_checkins`; one per member per task; confirmation screen
 Verify: `npm test` (expired/forged token, wrong division, capacity, auto vs pending, duplicate). Size: M
 
-## [ ] T10 Offline queue
+## [x] T10 Offline queue
 - [ ] Failed network on join/check-in → saved in `localStorage` ("Queued – will sync when online" badge)
 - [ ] Sync on `online` + app start; server accepts a queued task token ≤ 20 min after its window, forces `pending`, `offline=true`
 Verify: `npm test` (late/forged queued scans refused, queued ones pending); browser offline simulation. Size: S

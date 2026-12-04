@@ -384,6 +384,12 @@ a{color:var(--link);text-decoration-color:rgba(0,93,170,.3)} a:hover{color:var(-
 .hubcols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .initials{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font:600 10px/1 var(--f-body);vertical-align:middle}
 @media(max-width:900px){.divgrid{grid-template-columns:1fr;gap:14px}.divlist{position:static;flex-direction:row;overflow-x:auto;scrollbar-width:none}.divitem{flex:none;width:auto;min-width:170px}.hubcols{grid-template-columns:1fr}}
+/* offline queue */
+.qbadge{border:0;border-radius:999px;background:var(--gold-soft);color:var(--gold-ink);font:600 11.5px/1 var(--f-body);padding:7px 10px;cursor:pointer;margin:0 8px}
+.qbadge[hidden]{display:none}
+.tick.wait{background:var(--gold-soft)}
+.tick.wait::after{left:30px;top:16px;width:0;height:20px;border-width:0 4px 0 0;border-color:var(--gold-ink);transform:none;box-shadow:0 26px 0 -1px var(--gold-ink)}
+@media(max-width:760px){.qbadge{order:2;margin:0}}
 /* tasks */
 .tform{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
 .pin{font-size:15px;color:var(--muted)} .pin b{font-size:34px;letter-spacing:.2em;color:var(--ink);margin-left:8px}
@@ -885,6 +891,7 @@ function render(){
         ${S.user.role==='admin'?'<button class="menuitem" data-act="admin">Admin Panel</button>':''}
         <button class="menuitem" data-act="logout">Log out</button>
       </div></div>
+    <button class="qbadge" data-act="qsync" hidden></button>
     <button class="pagesbtn" data-act="pages" aria-label="All pages">${ICON.grid}<span>All pages</span></button>
   </header>
   <main class="wrap">
@@ -892,6 +899,7 @@ function render(){
   </main></div>
   ${bottomBar(r,tabs,tab,cnt)}`;
   if(S.chatWant&&tab==='div')ensureChat(S.chatWant);else if(CHAT.key)stopChat();
+  paintQueue();if(!render.synced){render.synced=true;setTimeout(syncQueue,1500)}
   afterRender();
 }
 
@@ -1186,6 +1194,7 @@ const A={
  pages(){pagesSheet()},
  /* Scan: officers open the door scanner for the first active event; members show their live badge (one scanner for everything arrives with T7) */
  mcode(){return handleCode(val('mCode'))},
+ qsync(){return syncQueue()},
  joinqr(d){return joinPoster(d.id)},
  vtfor(d){return tasksModal(d.id)},
  vtproj(d){return taskProjector(d.id)},
@@ -2034,7 +2043,26 @@ VIEW.member.friends=VIEW.lead.friends=VIEW.pres.friends=()=>modBox('friends',d=>
 /* ---------- one scanner for everything (club v2): passes, friend codes, event posters, task codes ---------- */
 let MSCAN=null;
 const CODE_HANDLERS={};
-function queueScan(){return false} /* replaced by the offline queue (T10) */ /* filled by the event-join and task check-in modules: prefix -> async handler(text) */
+/* ---------- offline queue: scans made while the Wi-Fi is down wait on this phone, then sync ---------- */
+const QKEY='okic.queue',QMEM={items:[]};
+const qRead=()=>{try{const v=JSON.parse(localStorage.getItem(QKEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return QMEM.items}};
+const qWrite=a=>{QMEM.items=a;try{localStorage.setItem(QKEY,JSON.stringify(a))}catch(e){}paintQueue()};
+const Q_PATH={task:'/api/tasks/checkin',join:'/api/events/join'};
+/* keep only what the server needs: the scanned code (it expires on its own), when it was scanned, who */
+function queueScan(kind,body){if(!Q_PATH[kind]||!S.user)return false;
+  const items=qRead();if(items.length>=20)return false;
+  items.push({kind,uid:S.user.id,body:{...body,queued:true,scannedAt:new Date().toISOString()}});qWrite(items);
+  stopMScan();modal(`<div class="done"><div class="tick wait" aria-hidden="true"></div><h3>Queued – will sync when online</h3>
+   <p class="muted">The Wi-Fi dropped, so this scan is saved on your phone. It is sent as soon as you are back online and then waits for your Sector Head.</p>
+   <button class="btn pri" data-act="cic">OK</button></div>`);return true}
+let QSYNC=false;
+async function syncQueue(){if(QSYNC||!S.user)return;const items=qRead();if(!items.length)return;QSYNC=true;const keep=[];
+  for(const it of items){if(it.uid!==S.user.id){keep.push(it);continue}
+    try{const r=await api(Q_PATH[it.kind],'POST',it.body);toast(it.kind==='task'?'Synced: checked into '+r.task.title:'Synced: joined '+r.title)}
+    catch(x){if(!x.status){keep.push(it);continue}toast('A saved scan could not be used: '+x.message)}}
+  qWrite(keep);QSYNC=false;if(keep.length!==items.length){try{await reload();render()}catch(e){}}}
+function paintQueue(){const n=qRead().filter(i=>S.user&&i.uid===S.user.id).length;document.querySelectorAll&&document.querySelectorAll('.qbadge').forEach(b=>{b.hidden=!n;b.textContent=n+' queued – will sync when online'})}
+if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('online',()=>syncQueue());setInterval(()=>{if(typeof navigator!=='undefined'&&navigator.onLine!==false)syncQueue()},60000)} /* filled by the event-join and task check-in modules: prefix -> async handler(text) */
 function stopMScan(){const s=MSCAN;MSCAN=null;if(!s||!s.inst)return;const i=s.inst;s.inst=null;
   Promise.resolve().then(()=>i.isScanning?i.stop():null).then(()=>{try{i.clear()}catch(e){}}).catch(()=>{})}
 function mscanMsg(kind,html){const el=$('#mScanMsg');if(!el)return;el.className='scanmsg'+(kind?' '+kind:'');el.innerHTML=html}
@@ -2069,7 +2097,7 @@ async function handleCode(raw){const s=MSCAN,txt=String(raw||'').trim();if(!txt)
 CODE_HANDLERS['ICHE.']=async txt=>{
   try{const r=await api('/api/events/join','POST',{code:txt});stopMScan();closeModal();toast('Joined '+r.title+(r.shift?' · '+r.shift:''));
     try{await reload()}catch(e){}S.role=S.role==='vol'?'vol':S.role;render()}
-  catch(x){if(expired(x))return;const d=x.data||{};
+  catch(x){if(expired(x))return;if(!x.status&&queueScan('join',{code:txt}))return;const d=x.data||{};
     if(d.needsWaiver){stopMScan();closeModal();try{await reload()}catch(e){}render();return waiverModal(String(d.eventId))}
     mscanMsg(x.status===409?'warn':'bad',esc(x.message))}};
 async function joinPoster(id){

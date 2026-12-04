@@ -79,7 +79,7 @@ PDF file (jsPDF, loaded on demand). Previous plan archived in `tasks/archive/`.
 - Checkpoint B: two members can join a division, chat live, scan each other and become friends
 - [x] T8 Event join QR (poster/projector) + scan-to-join + My Events
 - [x] T9 Volunteer tasks + rotating 45 s QR/PIN check-in (pending/auto) + confirmation screen
-- [ ] T10 Offline queue (localStorage, sync on reconnect, 20-min rule, always pending)
+- [x] T10 Offline queue (localStorage, sync on reconnect, 20-min rule, always pending)
 - Checkpoint C: a full event night works end to end, including a Wi-Fi drop
 - [ ] T11 Clickable Command Center metrics → approvals drawer (batch approve, reject with note, ? rules)
 - [ ] T12 My Passport (tier progress, badges, pass, friends, 1-click jsPDF certificate)
