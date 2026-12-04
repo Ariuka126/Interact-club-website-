@@ -54,7 +54,7 @@ Verify: `npm test` (dispatch per prefix via manual entry); fake-camera Chromium 
 
 ### Checkpoint B — join a division, chat live in two browsers, scan each other, become friends
 
-## [ ] T8 Event join QR
+## [x] T8 Event join QR
 - [ ] Join token on create (and lazily for old events); `GET /api/events/:id/join-qr` (officers); full-screen projector view with Print
 - [ ] `POST /api/events/join {token}` → signup (`joined_via='qr'`, capacity + waiver rules), "My events" updates
 Verify: `npm test`. Size: S

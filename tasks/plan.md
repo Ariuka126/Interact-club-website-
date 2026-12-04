@@ -77,7 +77,7 @@ PDF file (jsPDF, loaded on demand). Previous plan archived in `tasks/archive/`.
 - [x] T6 Member pass + friend system (codes, lookup, requests, friends list)
 - [x] T7 Unified in-app scanner (camera + manual code) dispatching to friend/event/task
 - Checkpoint B: two members can join a division, chat live, scan each other and become friends
-- [ ] T8 Event join QR (poster/projector) + scan-to-join + My Events
+- [x] T8 Event join QR (poster/projector) + scan-to-join + My Events
 - [ ] T9 Volunteer tasks + rotating 45 s QR/PIN check-in (pending/auto) + confirmation screen
 - [ ] T10 Offline queue (localStorage, sync on reconnect, 20-min rule, always pending)
 - Checkpoint C: a full event night works end to end, including a Wi-Fi drop

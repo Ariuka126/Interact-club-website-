@@ -320,6 +320,62 @@ router.post('/events/checkin', checkinLimiter, async (req, res, next) => {
 });
 
 // ---------------------------------------------------------------------------
+// Event join QR (club v2): a static code for posters and projectors. Scanning it only signs the
+// member up (same rules as the Sign up button), so it is safe to print. Hours still need check-in.
+// ---------------------------------------------------------------------------
+const crypto = require('crypto');
+const JOIN_RE = /^ICHE\.([A-Za-z0-9_-]{12,40})$/;
+router.get('/events/:id/join-qr', K.requireV2, async (req, res, next) => {
+  try {
+    const id = K.toId(req.params.id), sb = req.app.locals.supabase;
+    if (!id) return bad(res, 'Invalid event.');
+    const ev = await loadEvent(sb, id);
+    if (!ev) return bad(res, 'Event not found.', 404);
+    if (!canRunEvent(req.user, ev)) return bad(res, "Only this sector's lead or a President can show the join code.", 403);
+    let token = ev.join_token;
+    if (!token) {
+      token = crypto.randomBytes(12).toString('base64url');
+      const { error } = await sb.from('events').update({ join_token: token }).eq('id', id).is('join_token', null);
+      if (error) throw error;
+      const again = await loadEvent(sb, id); token = again.join_token || token;   // someone else made one at the same moment
+    }
+    res.set('Cache-Control', 'no-store');
+    res.json({ code: 'ICHE.' + token, title: ev.title, date: ev.date_label, location: ev.location, hours: ev.hours });
+  } catch (err) { next(err); }
+});
+
+const joinLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many scans. Wait a minute.' } });
+router.post('/events/join', joinLimiter, K.requireV2, async (req, res, next) => {
+  try {
+    const u = req.user, sb = req.app.locals.supabase;
+    const m = JOIN_RE.exec(String((req.body || {}).code || '').trim());
+    if (!m) return bad(res, 'That is not an event join code.');
+    const { data: ev, error } = await sb.from('events').select('*').eq('join_token', m[1]).maybeSingle();
+    if (error) throw error;
+    if (!ev) return bad(res, 'This event code is no longer valid.', 404);
+    if (u.role === 'volunteer') return bad(res, 'Volunteers take a volunteer slot from the Events page instead.', 403);
+    if (u.role === 'admin') return bad(res, 'Admin accounts are not club members.', 403);
+    if (await countRows(sb.from('signups').select('id', head).eq('event_id', ev.id).eq('user_id', u.id).eq('is_volunteer', 0))) {
+      return res.status(409).json({ error: `You are already registered for ${ev.title}.`, already: true, eventId: ev.id, title: ev.title });
+    }
+    if (ev.waiver_required) return res.status(409).json({ error: `${ev.title} needs a signed waiver first.`, needsWaiver: true, eventId: ev.id, title: ev.title });
+    const taken = await countRows(sb.from('signups').select('id', head).eq('event_id', ev.id).eq('is_volunteer', 0));
+    if (taken >= ev.capacity) return bad(res, `${ev.title} is full.`, 409);
+    let shift = null;
+    const shifts = K.safeJson(ev.shifts, null);
+    if (shifts && shifts.length) {
+      const { data, error: sErr } = await sb.from('signups').select('shift').eq('event_id', ev.id).eq('is_volunteer', 0);
+      if (sErr) throw sErr;
+      const n = s => data.filter(x => x.shift === s).length;
+      shift = shifts.slice().sort((a, b) => n(a) - n(b))[0];
+    }
+    const { error: iErr } = await sb.from('signups').insert({ user_id: u.id, event_id: ev.id, shift, is_volunteer: 0, joined_via: 'qr' });
+    if (iErr) { if (iErr.code === '23505') return res.status(409).json({ error: `You are already registered for ${ev.title}.`, already: true, eventId: ev.id }); throw iErr; }
+    res.status(201).json({ ok: true, eventId: ev.id, title: ev.title, shift, date: ev.date_label });
+  } catch (err) { next(err); }
+});
+
+// ---------------------------------------------------------------------------
 // Approve everything pending for one event in one tap
 // ---------------------------------------------------------------------------
 router.post('/events/:id/approve-all', async (req, res, next) => {

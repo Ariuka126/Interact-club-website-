@@ -281,7 +281,7 @@ a.btn{text-decoration:none;display:inline-block} .indent1{margin-left:22px} .ind
 textarea{resize:vertical;min-height:84px}
 .note{border-left:3px solid var(--brand-2);padding:8px 12px;background:var(--surface2);border-radius:0 10px 10px 0;color:var(--muted);font-size:13px}
 .foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;align-items:center;padding-top:8px;border-top:1px solid var(--line)}
-@media print{body::before{display:none}html{background:#fff}body *{visibility:hidden}#certBox,#certBox *{visibility:visible}#certBox{position:absolute;left:0;top:0;width:100%;box-shadow:none}}
+@media print{body::before{display:none}html{background:#fff}body *{visibility:hidden}#certBox,#certBox *,#joinPoster,#joinPoster *{visibility:visible}#certBox,#joinPoster{position:absolute;left:0;top:0;width:100%;box-shadow:none}}
 
 /* ---------- sign-in ---------- */
 .authwrap{min-height:100vh;display:grid;place-items:center;padding:20px}
@@ -384,6 +384,15 @@ a{color:var(--link);text-decoration-color:rgba(0,93,170,.3)} a:hover{color:var(-
 .hubcols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .initials{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font:600 10px/1 var(--f-body);vertical-align:middle}
 @media(max-width:900px){.divgrid{grid-template-columns:1fr;gap:14px}.divlist{position:static;flex-direction:row;overflow-x:auto;scrollbar-width:none}.divitem{flex:none;width:auto;min-width:170px}.hubcols{grid-template-columns:1fr}}
+/* join poster */
+.poster{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:16px 8px}
+.poster h2{font-size:clamp(26px,4vw,40px)}
+.poster:fullscreen{background:#fff;justify-content:center;color:#1A1915}
+.poster .kicker{justify-content:center}
+.qrimg.big img,.qrimg.big canvas{width:min(70vw,320px);height:auto}
+.poster:fullscreen .qrimg.big img,.poster:fullscreen .qrimg.big canvas{width:min(60vh,520px)}
+.posterhint{font-size:15px}
+@media print{.noprint{display:none}}
 /* friends */
 .fadd label{display:flex;flex-direction:column;gap:6px;max-width:420px}
 .fcard .chips{margin-top:4px}
@@ -1001,7 +1010,7 @@ VIEW.lead.events=()=>{
    <div class="row"><label class="ck"><input type="checkbox" id="nf-g" checked>GPS 200 m</label><label class="ck"><input type="checkbox" id="nf-q" checked>Live code</label><label class="ck"><input type="checkbox" id="nf-s" checked>Live photo</label><label class="ck"><input type="checkbox" id="nf-k">Work link</label><label class="ck"><input type="checkbox" id="nf-w">Waiver</label><label class="ck"><input type="checkbox" id="nf-u">Setup / teardown</label></div>
    <div class="row"><button class="btn" data-act="nfloc">Use my current location as the venue</button><span id="nfpos" class="small muted">${S.nfPos?'Venue location set ✓':'Not set. Needed for GPS check-in.'}</span></div>
    <div><button class="btn pri" data-act="newev">Publish event</button></div></section>
-  <h3>${SL(S.lead)} events</h3><div class="grid">${mine.map(e=>`<div class="stack">${evCard(e,'lead')}<div class="row">${e.active&&grantsOn()?`<button class="btn sm pri" data-act="scanopen" data-id="${e.id}">Scan QR Check-In</button>`:''}<button class="btn sm" data-act="evactive" data-id="${e.id}">${e.active?'Mark inactive':'Mark active'}</button><button class="btn sm bad" data-act="evdelete" data-id="${e.id}">Delete</button></div></div>`).join('')||`<div class="empty"><b>No ${SL(S.lead)} events yet.</b><span>Publish the first one above.</span></div>`}</div>`};
+  <h3>${SL(S.lead)} events</h3><div class="grid">${mine.map(e=>`<div class="stack">${evCard(e,'lead')}<div class="row">${e.active&&grantsOn()?`<button class="btn sm pri" data-act="scanopen" data-id="${e.id}">Scan QR Check-In</button>`:''}${v2On()?`<button class="btn sm" data-act="joinqr" data-id="${e.id}">Join QR</button>`:''}<button class="btn sm" data-act="evactive" data-id="${e.id}">${e.active?'Mark inactive':'Mark active'}</button><button class="btn sm bad" data-act="evdelete" data-id="${e.id}">Delete</button></div></div>`).join('')||`<div class="empty"><b>No ${SL(S.lead)} events yet.</b><span>Publish the first one above.</span></div>`}</div>`};
 
 VIEW.lead.qr=()=>{
   const mine=E.filter(e=>e.sec===S.lead&&e.v.includes('qr'));
@@ -1170,6 +1179,9 @@ const A={
  pages(){pagesSheet()},
  /* Scan: officers open the door scanner for the first active event; members show their live badge (one scanner for everything arrives with T7) */
  mcode(){return handleCode(val('mCode'))},
+ joinqr(d){return joinPoster(d.id)},
+ posterfull(){const p=$('#joinPoster');if(p&&p.requestFullscreen)p.requestFullscreen().catch(()=>{})},
+ posterprint(){window.print()},
  scan(){if(v2On()&&S.role!=='vol')return memberScanModal();const officer=['lead','pres'].includes(S.role)&&grantsOn(),ev=officer&&E.find(e=>e.active&&(S.role==='pres'||e.sec===S.lead));
   if(ev)return A.scanopen({id:ev.id});if(grantsOn()&&S.role!=='vol')return A.myqr();toast('Scanning unlocks once you are an active member.')},
  statsretry(){LIVE.err='';loadStats()}, filter(d){S.filter=d.f;render()},
@@ -2040,6 +2052,21 @@ async function handleCode(raw){const s=MSCAN,txt=String(raw||'').trim();if(!txt)
     mscanMsg('bad','That code is not one of ours. Member passes, friend codes, event posters and task codes work here.')}
   catch(x){if(!expired(x))mscanMsg(x.status===409?'warn':'bad',esc(x.message))}
   finally{if(s)setTimeout(()=>{s.busy=false},800)}}
+/* ---------- event join QR (club v2): poster/projector for officers, scan-to-join for members ---------- */
+CODE_HANDLERS['ICHE.']=async txt=>{
+  try{const r=await api('/api/events/join','POST',{code:txt});stopMScan();closeModal();toast('Joined '+r.title+(r.shift?' · '+r.shift:''));
+    try{await reload()}catch(e){}S.role=S.role==='vol'?'vol':S.role;render()}
+  catch(x){if(expired(x))return;const d=x.data||{};
+    if(d.needsWaiver){stopMScan();closeModal();try{await reload()}catch(e){}render();return waiverModal(String(d.eventId))}
+    mscanMsg(x.status===409?'warn':'bad',esc(x.message))}};
+async function joinPoster(id){
+  let r;try{r=await api('/api/events/'+id+'/join-qr')}catch(x){if(!expired(x))toast(x.message);return}
+  modal(`<div class="row between noprint"><span class="eyebrow">Join QR · for posters and projectors</span><span class="row" style="gap:6px"><button class="btn sm" data-act="posterfull">Full screen</button><button class="btn sm" data-act="posterprint">Print</button><button class="btn sm" data-act="cic">Close</button></span></div>
+   <div id="joinPoster" class="poster"><img src="/crest.webp" alt="" width="56" height="56"><p class="kicker">Interact Club · Orkhon Khasu</p><h2>${esc(r.title)}</h2>
+    <p class="muted">${[r.date,r.location].filter(Boolean).map(esc).join(' · ')}</p><div id="posterQr" class="qrimg big"></div>
+    <p class="posterhint">Open the club app, tap <b>Scan</b>, point here to join.</p><p class="small muted">Joining signs you up. Hours are logged when you check in on the day.</p></div>`,true);
+  try{await needLib('qr')}catch(x){const b=$('#posterQr');if(b)b.textContent='Could not load the QR generator.';return}
+  const b=$('#posterQr');if(b){b.innerHTML='';new QRCode(b,{text:r.code,width:320,height:320,colorDark:'#1A1915',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}}
 /* the small profile card shown after a scan or a code lookup */
 function profileModal(r){const p=r.profile,st=r.me?'self':r.relation.state;
   const action=st==='self'?'<p class="muted small">This is your own pass.</p>':st==='friends'?'<span class="pill good">Friends</span>':st==='requested'?'<span class="pill">Request sent</span>'

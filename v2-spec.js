@@ -205,6 +205,44 @@ const row = (T, id) => T.users.find(u => u.id === id);
     t('officers also get their door check-in scanner from here', /door scanner/.test(lee.modal()) && /data-act="scanopen" data-id="3"/.test(lee.modal()));
   }
 
+  /* ================= T8: event join QR ================= */
+  {
+    const { call, T, app } = world();
+    T.events.push({ id: 1, title: 'Book Fair', sector: 'Events', hours: 2, capacity: 2, volunteer_slots: 0, type: 'in', verification: '[]', is_active: 1, shifts: '["Desk","Stage"]' },
+      { id: 2, title: 'Zoo Day', sector: 'Community', hours: 3, capacity: 9, volunteer_slots: 0, type: 'out', verification: '[]', is_active: 1, waiver_required: 1 });
+    t('join code: only the event\'s lead or a President', (await call('GET', '/api/events/1/join-qr', { user: row(T, 4) })).code === 403 && (await call('GET', '/api/events/1/join-qr', { user: row(T, 7) })).code === 403);
+    r = await call('GET', '/api/events/1/join-qr', { user: row(T, 3) });
+    const code = r.json.code;
+    t('join code: made once and stable', r.code === 200 && /^ICHE\.[A-Za-z0-9_-]{12,40}$/.test(code) && (await call('GET', '/api/events/1/join-qr', { user: row(T, 2) })).json.code === code, r.json);
+    const join = (u, c = code) => call('POST', '/api/events/join', { user: row(T, u), body: { code: c } });
+    r = await join(4);
+    t('scanning signs the member up (joined by QR, booth assigned)', r.code === 201 && r.json.title === 'Book Fair' && T.signups.some(s => s.user_id === 4 && s.event_id === 1 && s.joined_via === 'qr' && s.shift === 'Desk'), r.json);
+    r = await join(4);
+    t('scanning again says already registered', r.code === 409 && r.json.already === true);
+    t('volunteers, admins and bad codes are refused', (await join(6)).code === 403 && (await join(1)).code === 403 && (await join(5, 'ICHE.nope-not-a-real-code')).code === 404 && (await join(5, 'hello')).code === 400);
+    await join(5);
+    t('a full event refuses', (await join(7)).code === 409 && !T.signups.some(s => s.user_id === 7));
+    const zoo = (await call('GET', '/api/events/2/join-qr', { user: row(T, 2) })).json.code;
+    r = await join(4, zoo);
+    t('an event that needs a waiver asks for it instead of joining', r.code === 409 && r.json.needsWaiver === true && r.json.eventId === 2 && !T.signups.some(s => s.event_id === 2));
+  }
+
+  /* T8 screens */
+  {
+    const { call, T, app } = world();
+    T.events.push({ id: 1, title: 'Book Fair', sector: 'Events', hours: 2, capacity: 9, volunteer_slots: 0, type: 'in', verification: '[]', is_active: 1, location: 'Hall', date_label: 'Dec 9' },
+      { id: 2, title: 'Zoo Day', sector: 'Events', hours: 3, capacity: 9, volunteer_slots: 0, type: 'out', verification: '[]', is_active: 1, waiver_required: 1 });
+    const lee = await openAs(app, T, row(T, 3)); await lee.go('lead', 'events');
+    t('officer events show a Join QR button', /data-act="joinqr" data-id="1">Join QR/.test(lee.app()));
+    await lee.act('joinqr', { id: '1' });
+    t('Join QR opens a poster with title, date and place', /id="joinPoster"/.test(lee.modal()) && /Book Fair/.test(lee.modal()) && /Dec 9 · Hall/.test(lee.modal()) && /tap <b>Scan<\/b>/.test(lee.modal()));
+    const code = (await call('GET', '/api/events/1/join-qr', { user: row(T, 3) })).json.code, zoo = (await call('GET', '/api/events/2/join-qr', { user: row(T, 3) })).json.code;
+    const mia = await openAs(app, T, row(T, 4)); await mia.act('scan'); mia.setVal('mCode', code); await mia.act('mcode');
+    t('scanning the poster joins and says so', /Joined Book Fair/.test(mia.toast()) && T.signups.some(s => s.user_id === 4 && s.event_id === 1) && mia.modal() === '', mia.toast());
+    await mia.act('scan'); mia.setVal('mCode', zoo); await mia.act('mcode');
+    t('a waiver event opens the waiver to sign instead', /Participation waiver/.test(mia.modal()) && /Zoo Day/.test(mia.modal()));
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('CRASH', e && e.stack || e); process.exit(1); });
