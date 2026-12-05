@@ -29,9 +29,9 @@ const page = fs.readFileSync(path.join(BASE, 'public', 'index.html'), 'utf8');
   ok('role switcher: a Sector Head can switch to Member; a member cannot switch; a President can preview everything', roleKeys(eli).join() === 'lead,member' && roleKeys(mia).join() === 'member' && roleKeys(pat).length === 4 && roleKeys(vic).join() === 'vol', [roleKeys(eli), roleKeys(mia), roleKeys(pat)]);
   await eli.act('role', { r: 'member' }); ok('a Sector Head can use the member screens too', /My impact/.test(eli.text()) && has(tabKeys(eli), 'propose', 'feedback'));
   await ann.act('role', { r: 'lead' }); ok('an admin previewing the Sector Head view does not get roll-call or role posting', lacks(tabKeys(ann), 'roll', 'sroles') && has(tabKeys(ann), 'review', 'tasks'));
-  ok('the whole page is on the new look: #191A1E base, #2E323A micro-borders, and nothing of the old navy', /--bg:#191A1E/.test(page) && /--line:#2E323A/.test(page) && !/#0B0F19/.test(page) && /<meta name="theme-color" content="#191A1E">/.test(page));
-  ok('numbers, dates and financial tables use the monospace face', /\.tile b\{font-family:var\(--f-mono\)/.test(page) && /\.ledger td[^{]*\{[^}]*var\(--f-mono\)/.test(page) && /<span class="mono">\$\{esc\(e\.date\)\}/.test(page) && /\.bal\{font-family:var\(--f-mono\)/.test(page));
-  ok('roles that are full are shown at low opacity and disabled', /\.role-card\.full\{opacity:\.45\}/.test(page));
+  ok('the whole page is on the v3 look: cream base, navy dark mode, navy browser bar, nothing of the old navy', /--bg:#FFF6E6/.test(page) && /--bg:#0B1222/.test(page) && !/#0B0F19/.test(page) && /<meta name="theme-color" media="\(prefers-color-scheme: light\)" content="#14213D">/.test(page) && /<meta name="theme-color" content="#0B1222">/.test(page));
+  ok('dates and money use the monospace face; the big figures use the display face', /\.tile b\{font-family:var\(--f-display\)/.test(page) && /[,{]?\.bal,[^{]*\.ledger td[^{]*\{font-family:var\(--f-mono\)/.test(page) && /<span class="mono">\$\{esc\(e\.date\)\}/.test(page));
+  ok('roles that are full are shown at low opacity and disabled', /\.role-card\.full\{opacity:\.5\}/.test(page));
 
   /* ===================== treasury ===================== */
   w = fresh(); const fay2 = await w.open(7), pat2 = await w.open(2);
