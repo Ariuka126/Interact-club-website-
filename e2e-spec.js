@@ -30,7 +30,7 @@ const page = fs.readFileSync(path.join(BASE, 'public', 'index.html'), 'utf8');
   await eli.act('role', { r: 'member' }); ok('a Sector Head can use the member screens too', /My impact/.test(eli.text()) && has(tabKeys(eli), 'propose', 'feedback'));
   await ann.act('role', { r: 'lead' }); ok('an admin previewing the Sector Head view does not get roll-call or role posting', lacks(tabKeys(ann), 'roll', 'sroles') && has(tabKeys(ann), 'review', 'tasks'));
   ok('the whole page is on the new look: #191A1E base, #2E323A micro-borders, and nothing of the old navy', /--bg:#191A1E/.test(page) && /--line:#2E323A/.test(page) && !/#0B0F19/.test(page) && /<meta name="theme-color" content="#191A1E">/.test(page));
-  ok('numbers, dates and financial tables use the monospace face', /\.tile b\{font-family:var\(--f-mono\)/.test(page) && /\.ledger td[^{]*\{[^}]*var\(--f-mono\)/.test(page) && /<dd class="mono">\$\{esc\(e\.date\)\}/.test(page) && /\.bal\{font-family:var\(--f-mono\)/.test(page));
+  ok('numbers, dates and financial tables use the monospace face', /\.tile b\{font-family:var\(--f-mono\)/.test(page) && /\.ledger td[^{]*\{[^}]*var\(--f-mono\)/.test(page) && /<span class="mono">\$\{esc\(e\.date\)\}/.test(page) && /\.bal\{font-family:var\(--f-mono\)/.test(page));
   ok('roles that are full are shown at low opacity and disabled', /\.role-card\.full\{opacity:\.45\}/.test(page));
 
   /* ===================== treasury ===================== */

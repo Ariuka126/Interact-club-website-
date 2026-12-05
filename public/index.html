@@ -1066,6 +1066,38 @@ tbody tr:hover{background:var(--bg)}
   @media(max-width:760px){.top.side{background:#060B17}.bottombar{background:#060B17}.bb.scan svg{background:var(--gold);border-color:var(--bg)}}
   .steps3 li{border-color:var(--line-2)}
 }
+.evmeta{display:flex;flex-wrap:wrap;gap:2px 0;margin:0;color:var(--muted);font-size:13px}.evmeta span+span::before{content:"·";margin:0 8px;opacity:.6}
+.evstat{display:flex;align-items:center;gap:8px;margin:0;font-size:13px}.evstat i{width:8px;height:8px;border-radius:50%;background:#F7A81B;flex:none}.evstat b{font-weight:700}.evstat span{color:var(--muted)}
+.evstat.live i{background:#1E9E5A;box-shadow:0 0 0 4px rgba(30,158,90,.18);animation:evpulse 1.6s ease-in-out infinite}.evstat.in i{background:#1F3FA8}.evstat.full i{background:#C8323C}
+@keyframes evpulse{50%{box-shadow:0 0 0 7px rgba(30,158,90,0)}}@media (prefers-reduced-motion:reduce){.evstat.live i{animation:none}}
+.evhow{margin:0;font-size:12px;color:var(--muted)}
+
+/* ---- certificate v3: crimson knot band, cream paper ---- */
+.cert.v3{display:grid;grid-template-columns:minmax(150px,24%) minmax(0,1fr);gap:0;padding:0;text-align:left;align-items:stretch;background:#FFF6E6;color:#14213D;border:0;outline:0;border-radius:18px;overflow:hidden;box-shadow:0 1px 0 rgba(20,33,61,.06),0 18px 40px -24px rgba(20,33,61,.45)}
+.cert.v3::before,.cert.v3::after{display:none}
+.cert.v3 .cband{background:#C8323C;border-right:6px solid #F7A81B;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:18px;padding:28px 16px;color:#FFF6E6}
+.cert.v3 .cband .crest{width:76px;height:76px;background:#FFF6E6;border-radius:50%;padding:6px}
+.cert.v3 .cknot{width:100%;max-width:170px;height:auto}
+.cert.v3 .motto{font-family:'Caveat',cursive;font-size:30px;font-weight:700;line-height:1;text-align:center}
+.cert.v3 .cbody{position:relative;padding:40px 44px 32px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.cert.v3 .eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5A6275;padding-right:120px}
+.cert.v3 h2{font-family:var(--f-display);font-weight:800;font-size:clamp(20px,3.2vw,30px);color:#14213D;letter-spacing:-.02em;margin:2px 0 10px;padding-right:120px}
+.cert.v3 .cl{margin:0;font-size:14px;color:#5A6275}
+.cert.v3 .cname{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,5vw,48px);line-height:1.05;color:#14213D;letter-spacing:-.025em;overflow-wrap:anywhere}
+.cert.v3 .cname::after{content:"";display:block;width:72px;height:6px;border-radius:3px;background:#F7A81B;margin-top:12px}
+.cert.v3 .chours .big.mono{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.cert.v3 .chours b{font-family:var(--f-display);font-weight:800;font-size:clamp(44px,8vw,84px);line-height:1;color:#1F3FA8;letter-spacing:-.04em}.cert.v3 .chours em{font-family:'Caveat',cursive;font-style:normal;font-weight:700;font-size:clamp(26px,3.6vw,38px);color:#C8323C}
+.cert.v3 .cdetail{margin:4px 0 0;font-weight:600;font-size:14px}
+.cert.v3 ul{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;padding:0;list-style:none;font-size:13px;color:#5A6275}
+.cert.v3 ul li::before{content:"✦ ";color:#C8323C}
+.cert.v3 .sigs{justify-content:flex-start;gap:36px;margin-top:22px}
+.cert.v3 .sig{font-family:'Caveat',cursive;font-size:32px;font-weight:700;color:#14213D;border-bottom:2px solid #14213D;padding:0 8px;min-width:180px}
+.cert.v3 .sl{color:#5A6275;font-size:12px;font-weight:600;margin-top:4px}
+.cert.v3 .certid{font-family:var(--f-mono);font-size:11px;letter-spacing:.04em;color:#5A6275;margin:14px 0 0}
+.cert.v3 .seal{position:absolute;top:26px;right:28px;width:112px;height:112px;border-radius:50%;background:#F7A81B;color:#14213D;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;box-shadow:inset 0 0 0 7px #F7A81B,inset 0 0 0 9px #14213D;transform:rotate(-8deg);border:0;font:inherit}
+.cert.v3 .seal b{font-family:var(--f-display);font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.cert.v3 .seal span{font-size:10px;font-weight:600;line-height:1.2;margin-top:3px}
+@media(max-width:640px){.cert.v3{grid-template-columns:minmax(0,1fr)}.cert.v3 .cband{flex-direction:row;border-right:0;border-bottom:6px solid #F7A81B;padding:14px 18px}.cert.v3 .cband .crest{width:52px;height:52px}.cert.v3 .cknot{width:52px}.cert.v3 .motto{display:none}.cert.v3 .cband{justify-content:flex-start}.cert.v3 .cbody{padding:26px 20px 24px}.cert.v3 .seal{width:76px;height:76px;top:14px;right:12px}.cert.v3 .seal span{display:none}.cert.v3 .seal b{font-size:10px}.cert.v3 .eyebrow,.cert.v3 h2{padding-right:70px}}
+@media print{.cert.v3{box-shadow:none;border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 
 <div id="app"></div>
@@ -1280,14 +1312,15 @@ function evCard(e,mode){
     act=joined?`<span class="pill good">Standby slot booked</span><button class="btn sm" data-act="vleave" data-id="${e.id}">Cancel</button>`:`<button class="btn pri" data-act="vsign" data-id="${e.id}" ${vOpen<=0?'disabled':''}>${vOpen>0?'Take a volunteer slot':'No open slots'}</button>`;
   }
   const dots=e.days?`<div class="days" aria-label="Daily check-ins">${Array.from({length:e.days},(_,i)=>{const l=mine.find(x=>x.day===i+1);return`<i class="${l?(l.status==='approved'?'ok':'pd'):''}"></i>`}).join('')}</div>`:'';
+  const st=e.active?'live':s||(mode==='vol'&&e.vsign.includes(ME))?'in':full?'full':'open';
+  const stLabel={live:'Active now',in:"You're in",full:'Full',open:'Open'}[st];
   const names=e.signups.slice(0,8).map(x=>nameOf(x.m)).join(', ')+(e.signups.length>8?` and ${e.signups.length-8} more`:'');
   return`<article class="card ev stack">
     <div class="row between" style="align-items:flex-start"><h3>${esc(e.t)}</h3><span class="pill gold mono">${f1(e.h)} h${e.days?' / day':''}</span></div>
-    <div class="chips"><span class="pill">${SL(e.sec)}</span><span class="chip">${e.type==='in'?'In-school':'Out-of-school'}</span>${e.v.map(v=>`<span class="chip">${VLABEL[v]||esc(v)}</span>`).join('')}${e.waiver?'<span class="chip">Waiver required</span>':''}${e.active?'<span class="pill good">Active now</span>':''}</div>
-    <dl class="meta" style="margin:0"><dt>When</dt><dd class="mono">${esc(e.date)}</dd><dt>Where</dt><dd>${esc(e.loc)}</dd>
-      <dt>Roster</dt><dd>${e.signups.length} of ${e.cap} members${mode==='vol'?`, ${vOpen} volunteer slots open`:''}</dd>
-      ${e.points?`<dt>Zones</dt><dd>${e.points.map(esc).join(' · ')}</dd>`:''}
-      ${s&&s.shift?`<dt>Your booth</dt><dd><b>${esc(s.shift)}</b></dd>`:''}</dl>
+    <p class="evmeta"><span class="mono">${esc(e.date)}</span><span>${esc(e.loc)}</span><span>${SL(e.sec)}</span><span>${e.type==='in'?'In-school':'Out-of-school'}</span></p>
+    <p class="evstat ${st}"><i aria-hidden="true"></i><b>${stLabel}</b><span>${e.signups.length} of ${e.cap} members${mode==='vol'?`, ${vOpen} volunteer slots open`:''}</span></p>
+    ${s&&s.shift?`<p class="small">Your booth: <b>${esc(s.shift)}</b></p>`:''}
+    ${(s||mode!=='member')&&(e.v.length||e.waiver||e.points)?`<p class="evhow">${[e.v.length?'Check-in: '+e.v.map(v=>VLABEL[v]||esc(v)).join(', '):'',e.waiver?'Waiver required':'',e.points?'Zones: '+e.points.map(esc).join(' · '):''].filter(Boolean).join(' · ')}</p>`:''}
     <div class="bar"><i style="width:${Math.min(100,e.signups.length/e.cap*100)}%"></i></div>
     ${dots}
     ${mode==='vol'?`<details><summary class="small muted" style="cursor:pointer">Public roster</summary><p class="small" style="margin-top:6px">${esc(names)||'No sign-ups yet'}</p></details>`:''}
@@ -1300,19 +1333,27 @@ function certHtml(id){
   const t=c.in+c.out,role=(ROLE_LABEL[c.role]||c.role)+(c.sector?`, ${SL(c.sector)}`:'');
   const sigs=(c.signers.length?c.signers:['']).map(n=>`<div><div class="sig">${esc(n)||'&nbsp;'}</div><div class="sl">President</div></div>`).join('');
   const now=new Date(),certId=`OKIC-${now.getFullYear()}-${String(id).padStart(4,'0')}-${String(Math.round(t*10)).padStart(4,'0')}`;
-  return`<div class="cert" id="certBox">
-    <img class="crest" src="/crest.webp" alt="Orkhon Khasu Interact Club crest" width="76" height="76">
-    <div class="eyebrow">Interact Club of Orkhon Khasu School · Rotary International</div>
-    <h2>Certificate of Verified Service</h2>
-    <p style="font-size:13px">This certifies that</p>
-    <div class="big">${esc(c.name)}</div>
-    <p style="font-size:13px">has completed</p>
-    <div class="big mono">${f1(t)} verified hours</div>
-    <span class="seal">Verified by Sector Head approval</span>
-    <p style="font-size:13px">${LV[lvl(t)]} · ${esc(role)} · ${f1(c.in)} h in school, ${f1(c.out)} h in the community</p>
-    <ul>${(c.projects.length?c.projects:['Club service']).map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
-    <div class="sigs">${sigs}</div>
-    <p class="certid">No. ${certId} · Issued ${now.toLocaleDateString('en-GB',{year:'numeric',month:'long',day:'numeric'})}</p></div>`}
+  return`<div class="cert v3" id="certBox">
+    <div class="cband" aria-hidden="true">
+      <img class="crest" src="/crest.webp" alt="" width="76" height="76">
+      ${CERT_KNOT}
+      <span class="motto">Service Above Self.</span>
+    </div>
+    <div class="cbody">
+      <div class="seal"><b>Verified</b><span>by Sector Head approval</span></div>
+      <div class="eyebrow">Interact Club of Orkhon Khasu School · Rotary International</div>
+      <h2>Certificate of Verified Service</h2>
+      <p class="cl">This certifies that</p>
+      <div class="big cname">${esc(c.name)}</div>
+      <p class="cl">has completed</p>
+      <div class="chours"><span class="big mono"><b>${f1(t)}</b> <em>verified hours</em></span></div>
+      <p class="cdetail">${LV[lvl(t)]} · ${esc(role)} · ${f1(c.in)} h in school, ${f1(c.out)} h in the community</p>
+      <ul>${(c.projects.length?c.projects:['Club service']).map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
+      <div class="sigs">${sigs}</div>
+      <p class="certid">No. ${certId} · Issued ${now.toLocaleDateString('en-GB',{year:'numeric',month:'long',day:'numeric'})}</p>
+    </div></div>`}
+/* the endless knot, drawn for the certificate band (cream and gold on crimson) */
+const CERT_KNOT=`<svg class="cknot" viewBox="0 0 200 200"><g fill="none" stroke-linejoin="round" stroke-width="10"><rect x="62" y="62" width="76" height="76" rx="6" transform="rotate(45 100 100)" stroke="#F7A81B"/><circle cx="100" cy="36" r="20" stroke="#FFF6E6"/><circle cx="164" cy="100" r="20" stroke="#F7A81B"/><circle cx="100" cy="164" r="20" stroke="#FFF6E6"/><circle cx="36" cy="100" r="20" stroke="#F7A81B"/><path d="M74 74L126 126M126 74L74 126" stroke="#FFF6E6" stroke-width="8"/><circle cx="100" cy="100" r="96" stroke="rgba(255,246,230,.35)" stroke-width="2"/></g></svg>`;
 
 function logRow(l){const e0=EV(l.eid)||{t:'Removed event'},tk=l.task&&DATA.tasks&&DATA.tasks.get(l.task),e=tk?{t:tk.title+' · '+e0.t}:e0;const st={pending:'warn',approved:'good',rejected:'bad'}[l.status];
   return`<div class="row between flat"><div style="min-width:0"><b>${esc(e.t)}${l.day?`, day ${l.day}`:''}</b><div class="small muted">${fmt(l.ts)}${l.ot?` · overtime +${f1(l.ot.hrs)} h (${l.ot.status})`:''}</div></div><div class="row"><span class="mono">${f1(l.h)} h</span><span class="pill ${st}">${l.status}</span></div></div>`}
@@ -2662,20 +2703,48 @@ async function certPdf(id){let c=CERT.map[id];
   try{if(!c)c=CERT.map[id]=await api('/api/certificate/'+id);await needLib('pdf')}catch(x){if(!expired(x))toast(x.message==='no document'?'PDF needs a browser':'Could not prepare the PDF: '+x.message);return}
   const W=2339,Hh=1654,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const g=cv.getContext('2d');
   const t=c.in+c.out,now=new Date(),cid=`OKIC-${now.getFullYear()}-${String(id).padStart(4,'0')}-${String(Math.round(t*10)).padStart(4,'0')}`;
-  const font=(w,s,f)=>{g.font=`${w} ${s}px ${f||"'Plus Jakarta Sans', Inter, system-ui, sans-serif"}`};const cx=W/2;
-  g.fillStyle='#FFFFFF';g.fillRect(0,0,W,Hh);g.strokeStyle='#005DAA';g.lineWidth=6;g.strokeRect(60,60,W-120,Hh-120);
-  g.strokeStyle='#F7A81B';g.lineWidth=3;g.strokeRect(84,84,W-168,Hh-168);g.fillStyle='#005DAA';g.fillRect(cx-90,60,180,10);
-  try{const img=new Image();img.src='/crest.webp';await img.decode();g.drawImage(img,cx-110,150,220,220)}catch(e){}
-  g.textAlign='center';g.fillStyle='#5C584F';font(600,30,'Inter, system-ui, sans-serif');g.fillText('INTERACT CLUB OF ORKHON KHASU SCHOOL · ROTARY INTERNATIONAL',cx,430);
-  g.fillStyle='#005DAA';font(800,88);g.fillText('Certificate of Verified Service',cx,560);
-  g.fillStyle='#1A1915';font(400,36,'Inter, system-ui, sans-serif');g.fillText('This certifies that',cx,650);
-  font(800,120);g.fillText(c.name,cx,800);font(400,36,'Inter, system-ui, sans-serif');g.fillText('has completed',cx,880);
-  g.fillStyle='#005DAA';font(600,100,"'JetBrains Mono', ui-monospace, monospace");g.fillText(f1(t)+' verified hours',cx,1010);
-  g.fillStyle='#1A1915';font(400,32,'Inter, system-ui, sans-serif');g.fillText(`${LV[lvl(t)]} · ${f1(c.in)} h in school, ${f1(c.out)} h in the community`,cx,1090);
-  if(c.projects.length){g.fillStyle='#5C584F';g.fillText(c.projects.join('  ·  '),cx,1150)}
-  const sig=(c.signers.length?c.signers:['']).slice(0,2),gap=700,x0=cx-(sig.length-1)*gap/2;
-  sig.forEach((n,i)=>{const x=x0+i*gap;g.fillStyle='#1A1915';font(400,54,"Caveat, 'Segoe Script', cursive");g.fillText(n,x,1330);g.fillRect(x-240,1350,480,3);font(500,28,'Inter, system-ui, sans-serif');g.fillStyle='#5C584F';g.fillText('Co-President',x,1395)});
-  g.fillStyle='#8A8578';font(500,26,"'JetBrains Mono', ui-monospace, monospace");g.fillText(`No. ${cid} · Issued ${now.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})} · Hours counted only after Sector Head approval`,cx,1500);
+  const UB="Unbounded, Manrope, system-ui, sans-serif",MR="Manrope, system-ui, sans-serif",CV="Caveat, 'Segoe Script', cursive",JB="'JetBrains Mono', ui-monospace, monospace";
+  const font=(w,sz,f)=>{g.font=`${w} ${sz}px ${f||MR}`};
+  /* the page fonts carry Cyrillic; load the glyphs this name needs before drawing (canvas does not wait for fonts) */
+  const sample=c.name+(c.signers||[]).join('')+'0123456789.';
+  try{await Promise.all([`800 120px Unbounded`,`600 40px Manrope`,`400 40px Manrope`,`700 60px Caveat`,`500 26px 'JetBrains Mono'`].map(f=>document.fonts.load(f,sample)))}catch(e){}
+  const NAVY='#14213D',BLUE='#1F3FA8',RED='#C8323C',GOLD='#F7A81B',CREAM='#FFF6E6',MUT='#5A6275';
+  /* paper and band */
+  g.fillStyle=CREAM;g.fillRect(0,0,W,Hh);
+  const BW=620;g.fillStyle=RED;g.fillRect(0,0,BW,Hh);g.fillStyle=GOLD;g.fillRect(BW,0,14,Hh);
+  g.strokeStyle='rgba(20,33,61,.18)';g.lineWidth=3;g.strokeRect(BW+70,70,W-BW-140,Hh-140);
+  /* crest in a cream disc */
+  g.fillStyle=CREAM;g.beginPath();g.arc(BW/2,250,140,0,Math.PI*2);g.fill();
+  try{const img=new Image();img.src='/crest.webp';await img.decode();g.drawImage(img,BW/2-110,140,220,220)}catch(e){}
+  /* the endless knot (same geometry as the SVG, 200-unit box) */
+  {const k=2.5,ox=BW/2-100*k,oy=800-100*k,P=(x,y)=>[ox+x*k,oy+y*k];g.save();g.lineJoin='round';
+   g.strokeStyle='rgba(255,246,230,.35)';g.lineWidth=2*k;g.beginPath();g.arc(...P(100,100),96*k,0,Math.PI*2);g.stroke();
+   g.lineWidth=10*k;g.strokeStyle=GOLD;g.save();g.translate(...P(100,100));g.rotate(Math.PI/4);g.beginPath();g.roundRect(-38*k,-38*k,76*k,76*k,6*k);g.stroke();g.restore();
+   [[100,36,CREAM],[164,100,GOLD],[100,164,CREAM],[36,100,GOLD]].forEach(([x,y,col])=>{g.strokeStyle=col;g.beginPath();g.arc(...P(x,y),20*k,0,Math.PI*2);g.stroke()});
+   g.strokeStyle=CREAM;g.lineWidth=8*k;g.beginPath();g.moveTo(...P(74,74));g.lineTo(...P(126,126));g.moveTo(...P(126,74));g.lineTo(...P(74,126));g.stroke();g.restore()}
+  g.textAlign='center';g.fillStyle=CREAM;font(700,76,CV);g.fillText('Service Above Self.',BW/2,1330);
+  font(600,24,JB);g.fillStyle='rgba(255,246,230,.75)';g.fillText('INTERACT · ROTARY INTERNATIONAL',BW/2,1400);
+  /* body text, left-aligned */
+  const X=BW+170,maxW=W-X-180;g.textAlign='left';
+  const fit=(txt,w,sz,f,min)=>{font(w,sz,f);while(sz>min&&g.measureText(txt).width>maxW){sz-=4;font(w,sz,f)}return sz};
+  g.fillStyle=MUT;font(600,26,JB);g.fillText('INTERACT CLUB OF ORKHON KHASU SCHOOL · ROTARY INTERNATIONAL',X,230);
+  g.fillStyle=NAVY;fit('Certificate of Verified Service',800,74,UB,40);g.fillText('Certificate of Verified Service',X,340);
+  g.fillStyle=MUT;font(500,36);g.fillText('This certifies that',X,460);
+  g.fillStyle=NAVY;fit(c.name,800,128,UB,56);g.fillText(c.name,X,610);
+  g.fillStyle=GOLD;g.fillRect(X,650,180,12);
+  g.fillStyle=MUT;font(500,36);g.fillText('has completed',X,760);
+  const hrs=f1(t);g.fillStyle=BLUE;font(800,230,UB);g.fillText(hrs,X,1000);const hw=g.measureText(hrs).width;
+  g.fillStyle=RED;font(700,96,CV);g.fillText('verified hours',X+hw+36,990);
+  g.fillStyle=NAVY;font(600,34);g.fillText(`${LV[lvl(t)]} · ${f1(c.in)} h in school, ${f1(c.out)} h in the community`,X,1090);
+  if(c.projects.length){g.fillStyle=MUT;let line=c.projects.join('  ·  ');font(400,30);while(line.length>3&&g.measureText(line).width>maxW)line=line.slice(0,-2);if(line!==c.projects.join('  ·  '))line=line.replace(/\s*·?\s*$/,'')+'…';g.fillText(line,X,1148)}
+  /* gold seal, top right */
+  {const sx=W-360,sy=Hh-400;g.fillStyle=GOLD;g.beginPath();g.arc(sx,sy,140,0,Math.PI*2);g.fill();
+   g.setLineDash([10,10]);g.strokeStyle=NAVY;g.lineWidth=3;g.beginPath();g.arc(sx,sy,118,0,Math.PI*2);g.stroke();g.setLineDash([]);
+   g.textAlign='center';g.fillStyle=NAVY;font(800,30,UB);g.fillText('VERIFIED',sx,sy+4);font(600,21);g.fillText('by Sector Head',sx,sy+40);g.fillText('approval',sx,sy+66);g.textAlign='left'}
+  /* signatures */
+  const sig=(c.signers.length?c.signers:['']).slice(0,2);
+  sig.forEach((n,i)=>{const x=X+i*640;g.fillStyle=NAVY;font(700,64,CV);g.fillText(n,x+10,1340);g.fillRect(x,1362,520,3);font(600,26);g.fillStyle=MUT;g.fillText('President',x,1405)});
+  g.fillStyle=MUT;font(500,24,JB);g.fillText(`No. ${cid} · Issued ${now.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})} · Hours counted only after Sector Head approval`,X,1520);
   const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
   doc.addImage(cv.toDataURL('image/jpeg',0.93),'JPEG',0,0,297,210);doc.setProperties({title:'Certificate of Verified Service – '+c.name,author:'Interact Club of Orkhon Khasu School'});
   /* ASCII file names save reliably everywhere; a Cyrillic name falls back to the certificate number */
