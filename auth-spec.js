@@ -57,6 +57,8 @@ const U = (id, role, name, extra = {}) => ({ id, name, email: name.toLowerCase()
   const gate = (url, user) => { const out = { code: 0, json: null, next: false }; passwordGate({ originalUrl: url, user }, { status(c) { out.code = c; return this; }, json(j) { out.json = j; return this; } }, () => { out.next = true; }); return out; };
   t('gate: a member with a temporary password gets 403 mustChange on the API', gate('/api/bootstrap', row(3)).code === 403 && gate('/api/bootstrap', row(3)).json.mustChange === true);
   t('gate: ...but the auth routes still answer (me, change-password, logout)', ['/api/auth/me', '/api/auth/change-password', '/api/auth/logout'].every(u => gate(u, row(3)).next));
+  t('gate: the page itself and its files still load, so the member can reach the change-password screen', ['/', '/index.html', '/crest.webp', '/manifest.webmanifest'].every(u => gate(u, row(3)).next));
+  t('gate: look-alike paths are still gated', gate('/api/authority', row(3)).code === 403 && gate('/api?x=1', row(3)).code === 403);
   t('gate: everyone else passes', gate('/api/bootstrap', row(2)).next && gate('/api/bootstrap', null).next);
 
   // ---- change password ----

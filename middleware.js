@@ -22,7 +22,9 @@ const requireAdmin = requireRole('admin');
 // After an admin issues a temporary password, nothing but the auth routes answers until the member
 // picks their own. Mounted in server.js after the user is loaded; the page shows the change screen.
 function passwordGate(req, res, next) {
-  if (req.user && req.user.must_change_password && !/^\/api\/auth(\/|$)/.test(req.originalUrl || req.url || '')) {
+  const url = req.originalUrl || req.url || '';
+  // only the API is gated: the page and its files must still load so the member can choose a new password
+  if (req.user && req.user.must_change_password && /^\/api(\/|$|\?)/.test(url) && !/^\/api\/auth(\/|$|\?)/.test(url)) {
     return res.status(403).json({ error: 'Choose a new password to continue.', mustChange: true });
   }
   next();

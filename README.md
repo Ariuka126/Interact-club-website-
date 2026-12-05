@@ -106,6 +106,24 @@ tests             npm test  (runs all.js: every suite, including grants.js and v
 - **Sectors** feed the sector leaderboard. Set them in the Admin Panel (Sector Leads must have one; Members may).
 - **Certificate** has a Print / save-as-PDF button; the Rotary report is a real CSV download from the server.
 
+## Accounts, language, install
+
+- **Forgotten password.** Admin Panel → roster → *Reset password* shows a one-time temporary password (copy it and
+  give it to the member in person). Only its hash is stored and the reset is in the audit log. At the next login the
+  member sees *Choose a new password*; the API refuses everything else until they do (the page itself still loads).
+  Needs `008_password_reset.sql`.
+- **Change password** is in the account menu for everyone (current password, then the new one twice).
+- **Security.** Content-Security-Policy (scripts only from this site and jsDelivr, fonts from Google), no framing,
+  nosniff, strict referrer, camera and location only for this site, HSTS in production. Sessions last 2 hours from the
+  last request (rolling).
+- **Mongolian in the app.** EN / МН in the account menu (and on the public page). The choice is remembered on the
+  device. UI phrases are translated as screens draw; names, titles, chat and anything people typed stay as written.
+  New UI text needs an entry in `MN_UI` in `public/index.html`, or it shows in English.
+- **Install on a phone.** The page has a web-app manifest and icons, so *Add to Home Screen* gives it its own icon and
+  a full-screen window. (No offline service worker: the app needs the network for live data.)
+- **Milestones.** The first approved hours and each level-up show a celebration once on that device. Members with no
+  division this term are asked once to *Pick your crew*.
+
 ## Removed with the sample data
 
 The in-browser demo (70 invented members, 12 events, fake photos and feed), the "Reset sample data" button, the pretend QR picture,
