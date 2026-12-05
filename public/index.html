@@ -871,8 +871,8 @@ tbody tr:hover{background:var(--bg)}
 .bottombar{background:#060B17}
 .bb.scan svg{background:var(--gold);border-color:var(--bg)}
 }.steps3 li{border-color:var(--line-2)}
-}.evmeta{display:flex;flex-wrap:wrap;gap:2px 0;margin:0;color:var(--muted);font-size:13px}
-.evmeta span+span::before{content:"·";margin:0 8px;opacity:.6}
+}.evmeta{display:block;margin:0;line-height:1.6;color:var(--muted);font-size:13px}
+.evmeta span{white-space:nowrap}.evmeta span+span::before{content:"·";margin:0 7px;opacity:.6}
 .evstat{display:flex;align-items:center;gap:8px;margin:0;font-size:13px}
 .evstat i{width:8px;height:8px;border-radius:50%;background:#F7A81B;flex:none}
 .evstat b{font-weight:700}
@@ -940,6 +940,9 @@ tbody tr:hover{background:var(--bg)}
 .celebrate h1{font-size:clamp(34px,9vw,68px);line-height:1}.celnum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;justify-content:flex-start;margin:6px 0}
 .celnum b{font-family:var(--f-display);font-weight:900;font-size:clamp(72px,16vw,128px);line-height:.9;color:var(--gold);letter-spacing:-.05em}
 .celnum span{font-family:'Caveat',cursive;font-size:34px;font-weight:700;color:#fff}
+
+.langrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px}.langrow .langsw{display:inline-flex;gap:4px}
+.langrow .langsw button{all:unset;cursor:pointer;font-weight:800;font-size:12px;padding:5px 10px;border-radius:999px;color:var(--ink)}.langrow .langsw button[aria-pressed="true"]{background:var(--navy);color:var(--cream)}
 </style>
 
 <div id="app"></div>
@@ -1155,6 +1158,7 @@ function render(){
           ${r==='lead'&&isPres()?`<label class="menuselect">Sector<select aria-label="Sector" data-ch="lsec">${SECT.map(s=>`<option value="${s}" ${s===S.lead?'selected':''}>${SL(s)}</option>`).join('')}</select></label>`:''}</div>`
           :roles.map(([k,n])=>`<button hidden data-act="role" data-r="${k}" aria-pressed="${r===k}">${n}</button>`).join('') /* one view only: nothing to switch, nothing shown */}
         ${S.user.role==='admin'?'<button class="menuitem" data-act="admin">Admin Panel</button>':''}
+        <div class="menusec langrow"><span class="eyebrow">Language</span><div class="langsw" role="group" aria-label="Language / Хэл"><button type="button" data-act="lang" data-l="en" aria-pressed="${LANG==='en'}">EN</button><button type="button" data-act="lang" data-l="mn" aria-pressed="${LANG==='mn'}">МН</button></div></div>
         <button class="menuitem" data-act="pwchange">Change password</button>
         <button class="menuitem" data-act="logout">Log out</button>
       </div></div>
@@ -1437,6 +1441,8 @@ const A={
   closeModal();S.user=null;M=[];E=[];L=[];ME='';DATA.ready=false;CERT.map={};EXPORT.key='';MOD.d={};MOD.err={};MOD.got={};MOD.url={};LIVE.stats=null;authView('login')},
  authswitch(d){authView(d.m);const f=$('#authForm');if(d.m==='register'&&f&&f.scrollIntoView){f.scrollIntoView({behavior:'smooth',block:'center'});const n=f.querySelector&&f.querySelector('[name=name]');if(n&&n.focus)n.focus({preventScroll:true})}},
  lang(d){if(!I18N[d.l])return;LANG=d.l;try{localStorage.setItem('okic.lang',LANG)}catch(e){}
+  if(document.documentElement)document.documentElement.lang=LANG;
+  if(S.user&&DATA.ready){closeMenus();render();return}
   const f=$('#authForm'),mode=f&&f.dataset?f.dataset.mode:'login',keep={};
   if(f&&f.querySelectorAll)f.querySelectorAll('input[name]').forEach(i=>{if(i.type!=='password')keep[i.name]=i.value});
   authView(mode||'login');const g=$('#authForm');
@@ -1730,6 +1736,106 @@ const SECTOR_INFO={
 const SECTOR_ORDER=['Events','Community','Finance','Creative'];
 const PUB={data:null,err:'',loading:false};
 let LANG='en';try{const v=localStorage.getItem('okic.lang');if(v==='mn'||v==='en')LANG=v}catch(e){}
+if(typeof document!=='undefined'&&document.documentElement&&document.documentElement.setAttribute)document.documentElement.setAttribute('lang',LANG);
+
+/* ---------- Mongolian inside the app ----------
+   The app's templates are English. When Mongolian is chosen, known UI phrases are swapped as the page is drawn
+   (screens, dialogs, toasts, scanner messages). Only whole phrases from this table change, so names, event
+   titles, chat and anything people typed stay exactly as written. Mark an element data-notr to skip it. */
+const MN_UI={
+ 'Home':'Нүүр','Scan':'Скан','Events':'Арга хэмжээ','Passport':'Паспорт','Divisions':'Салбарууд','All pages':'Бүх хуудас','Close':'Хаах',
+ 'Dashboard':'Самбар','Divisions & Chat':'Салбар ба чат','Events & QR':'Арга хэмжээ ба QR','Roster & Approvals':'Бүртгэл ба батлах','My Passport':'Миний паспорт',
+ 'My impact':'Миний нөлөө','Sector roles':'Салбарын үүрэг','Pitch an event':'Санаа илгээх','Checklists':'Даалгаврууд','Club feed':'Клубын мэдээ','Feedback box':'Санал хүсэлт',
+ 'Vault':'Архив','Certificate':'Гэрчилгээ','My status':'Миний төлөв','Approvals':'Батлах','Roll-call':'Ирц бүртгэл','Check-in code':'Бүртгэлийн код','Sectors':'Салбарууд',
+ 'Command center':'Удирдлагын самбар','Overrides':'Засвар','Proposals':'Санаанууд','Treasury':'Сан','Attendance':'Ирц','Roster':'Гишүүд','Audit log':'Үйлдлийн бүртгэл',
+ 'Feedback inbox':'Санал хүсэлтүүд','Export':'Экспорт','Certificates':'Гэрчилгээнүүд','Friends':'Найзууд','Terms':'Улирал',
+ 'Account':'Бүртгэл','View as':'Харах эрх','Sector':'Салбар','Admin Panel':'Админ самбар','Change password':'Нууц үг солих','Log out':'Гарах','Language':'Хэл',
+ 'President':'Ерөнхийлөгч','Sector Head':'Салбарын ахлагч','Member':'Гишүүн','Volunteer':'Сайн дурын','Live data':'Шууд өгөгдөл','Quick navigation':'Хурдан цэс',
+ 'Scan a QR code':'QR код уншуулах','Loading your club data...':'Клубын мэдээллийг ачаалж байна...','Try again':'Дахин оролдох',
+ 'Waking up the server. The first visit after a quiet spell can take about 30 seconds.':'Серверийг асааж байна. Удаан ороогүй бол 30 секунд орчим болно.',
+ /* member home */
+ 'Welcome back':'Тавтай морил','hours':'цаг','Show My Check-In QR':'Миний бүртгэлийн QR','Where your hours came from':'Таны цаг хаанаас ирсэн бэ',
+ 'In school':'Сургууль дотор','Out of school':'Сургуулиас гадна','Badges':'Тэмдэгүүд','My recent logs':'Миний сүүлийн бүртгэлүүд',
+ 'Media Guru':'Медиа мастер','Operations Master':'Зохион байгуулалтын мастер','Community Hero':'Олон нийтийн баатар',
+ 'Novice Interactor':'Шинэ интерактор','Active Change Maker':'Идэвхтэй өөрчлөгч','Community Leader':'Олон нийтийн манлайлагч','Rotary Ambassador':'Ротари элчин',
+ 'approved':'батлагдсан','pending':'хүлээгдэж буй','rejected':'татгалзсан','No badges yet.':'Одоогоор тэмдэг алга.',
+ 'Request promotion to Active':'Идэвхтэй гишүүн болох хүсэлт','Level 1:':'1-р түвшин:','Level 2:':'2-р түвшин:','Level 3:':'3-р түвшин:','Level 4:':'4-р түвшин:',
+ /* events */
+ 'Sign up':'Бүртгүүлэх','Full':'Дүүрсэн','Open':'Нээлттэй',"You're in":'Та бүртгэлтэй','Active now':'Яг одоо','All logged':'Бүгд бүртгэгдсэн','Leave':'Гарах',
+ 'Check in':'Ирцээ бүртгүүлэх','In-school':'Сургууль дотор','Out-of-school':'Сургуулиас гадна','Waiver required':'Зөвшөөрлийн хуудас шаардлагатай',
+ 'Take a volunteer slot':'Сайн дурын байр авах','No open slots':'Сул байр алга','Standby slot booked':'Нөөц байр захиалсан','Cancel':'Болих',
+ 'Public roster':'Нийтийн жагсаалт','No sign-ups yet':'Бүртгүүлсэн хүн алга','Filter events':'Арга хэмжээ шүүх','All':'Бүгд','My events':'Миний арга хэмжээ',
+ 'Check-in: Live code':'Бүртгэл: шууд код','Check-in: QR':'Бүртгэл: QR','Check-in: Photo':'Бүртгэл: зураг','Check-in: GPS':'Бүртгэл: GPS',
+ /* volunteer */
+ 'Standby status':'Нөөц гишүүний төлөв','You are on the keeplist. Browse the public rosters and take an open volunteer slot.':'Та нөөц жагсаалтад байна. Нийтийн жагсаалтыг үзээд сул сайн дурын байр аваарай.',
+ 'You are a volunteer on the keeplist. You can see rosters and sign up for open volunteer slots. Check-in, hour logging and badges unlock when the Presidents move you to Active.':'Та нөөц жагсаалтын сайн дурын гишүүн. Жагсаалт харж, сул байранд бүртгүүлж болно. Ерөнхийлөгч таныг идэвхтэй гишүүн болгоход ирц, цаг бүртгэл, тэмдэг нээгдэнэ.',
+ /* feed, tasks, roles, vault, feedback, propose */
+ 'No posts yet.':'Одоогоор мэдээ алга.','Approved work from club members will show up here.':'Гишүүдийн батлагдсан ажил энд харагдана.',
+ 'Verified work from club members. Only you and other members see this feed.':'Гишүүдийн баталгаажсан ажил. Үүнийг зөвхөн гишүүд харна.',
+ 'No tasks yet.':'Одоогоор даалгавар алга.','Logistics checklist':'Бэлтгэлийн жагсаалт','The organisers have not added tasks to this event yet.':'Зохион байгуулагчид энэ арга хэмжээнд даалгавар нэмээгүй байна.',
+ 'Tick a box to take a task. Everyone sees who has what, and it updates while you watch.':'Даалгавар авахын тулд тэмдэглээрэй. Хэн юу авсныг бүгд шууд харна.',
+ 'No openings right now.':'Одоогоор нээлттэй байр алга.','Sector Heads post roles here when they need volunteers.':'Салбарын ахлагчид хүн хэрэгтэй үед энд байр зарлана.',
+ 'Sector Heads post openings when they need volunteers. Apply and the Head decides. Roles with no places left are greyed out.':'Салбарын ахлагчид хүн хэрэгтэй үед байр зарлана. Хүсэлт илгээвэл ахлагч шийднэ. Дүүрсэн байрууд саарал харагдана.',
+ 'Apply':'Хүсэлт илгээх','Closed':'Хаалттай','Join a team':'Багт нэгдэх',
+ 'Resource vault':'Баримтын архив','The vault is empty.':'Архив хоосон байна.','Permanent records':'Байнгын баримтууд',
+ 'Meeting minutes, bylaws and media kits will be kept here.':'Хурлын тэмдэглэл, дүрэм, медиа материал энд хадгалагдана.',
+ "The club's permanent documents. Read-only: only the Presidents can add to it.":'Клубын байнгын баримтууд. Зөвхөн уншина: зөвхөн Ерөнхийлөгч нэмнэ.',
+ 'Your idea':'Таны санаа','Your proposals':'Таны санаанууд','No proposals yet.':'Одоогоор санаа алга.','Pitch your first idea above.':'Анхны санаагаа дээр илгээгээрэй.',
+ 'Send to the Presidents':'Ерөнхийлөгчид илгээх','Title':'Гарчиг','Kind':'Төрөл','When':'Хэзээ','Where':'Хаана','Venue':'Байршил','Place':'Газар',
+ 'Community service':'Олон нийтийн үйлчилгээ','Fundraising':'Хандив цуглуулах','Member-led events':'Гишүүдийн санаачилсан арга хэмжээ',
+ 'What is it about?':'Юуны тухай вэ?','What is the plan?':'Төлөвлөгөө юу вэ?','How many people':'Хэдэн хүн','Hours per member':'Нэг гишүүний цаг',
+ 'e.g. River cleanup day':'ж.нь. Голын цэвэрлэгээний өдөр','e.g. Nov 20':'ж.нь. 11-р сарын 20',
+ 'Have an idea for a community service or fundraising event? Send it to the Presidents. If one approves it, it goes straight onto the club calendar for everyone.':'Олон нийтийн үйлчилгээ, хандивын арга хэмжээний санаа байна уу? Ерөнхийлөгчид илгээгээрэй. Батлагдвал шууд клубын хуанлид орно.',
+ 'Your message':'Таны мессеж','Send anonymously':'Нэргүйгээр илгээх','Anonymous':'Нэргүй','Up to 5 messages a day.':'Өдөрт 5 хүртэл мессеж.',
+ 'Hours I was not credited for':'Надад тооцогдоогүй цаг','A change to how the club works':'Клубын ажиллах арга дахь өөрчлөлт',"A problem with the club's administration":'Клубын удирдлагын асуудал',
+ 'Describe what happens and why it matters.':'Юу болж байгааг, яагаад чухал болохыг бичнэ үү.','Be as specific as you can. Dates and event names help.':'Аль болох тодорхой бичээрэй. Огноо, арга хэмжээний нэр тус болно.',
+ 'Flag hours you were not credited for, suggest a change, or report a problem. Nothing that identifies you is saved with your message: no name, no email, only the day it was sent. It is encrypted before it is stored, and only the Presidents can read it.':'Тооцогдоогүй цагаа мэдэгдэх, өөрчлөлт санал болгох эсвэл асуудал мэдээлэх. Таны нэр, имэйл хадгалагдахгүй, зөвхөн илгээсэн өдөр. Шифрлэгдэж хадгалагдах ба зөвхөн Ерөнхийлөгч уншина.',
+ /* certificate */
+ 'Your verified service certificate':'Таны баталгаажсан үйлчилгээний гэрчилгээ','Copy summary':'Хураангуй хуулах','Print':'Хэвлэх','Download PDF':'PDF татах',
+ 'Certificate of Verified Service':'Баталгаажсан үйлчилгээний гэрчилгээ','This certifies that':'Үүгээр гэрчилгээжүүлэх нь','has completed':'дараах цагийг гүйцэтгэсэн:',
+ 'verified hours':'батлагдсан цаг','Verified':'Баталгаажсан','by Sector Head approval':'салбарын ахлагч баталсан','Service Above Self.':'Бусдын төлөө үйлчилье.',
+ 'Interact Club of Orkhon Khasu School · Rotary International':'Орхон Хасу сургуулийн Интеракт клуб · Ротари Интернэшнл',
+ 'Download PDF opens your browser\'s print dialog: choose "Save as PDF". Hours count only after Sector Head approval.':'PDF татах нь хэвлэх цонхыг нээнэ: "Save as PDF"-г сонгоно уу. Цаг зөвхөн салбарын ахлагч баталсны дараа тооцогдоно.',
+ /* passport, friends, divisions */
+ 'Events I served at':'Миний оролцсон арга хэмжээ','Your approved events will be listed here.':'Таны батлагдсан арга хэмжээнүүд энд харагдана.','Download certificate (PDF)':'Гэрчилгээ татах (PDF)',
+ 'Add friend':'Найз нэмэх','Friend added':'Найз нэмэгдлээ','Request sent':'Хүсэлт илгээсэн','Accept friend request':'Найзын хүсэлт зөвшөөрөх','This is your own pass.':'Энэ бол таны өөрийн паспорт.',
+ 'Joined':'Нэгдсэн','Lead':'Ахлагч','No Division Lead yet':'Салбарын ахлагч хараахан алга',
+ /* scanner */
+ 'Starting the camera...':'Камерыг асааж байна...','Camera ready. Hold the code inside the square.':'Камер бэлэн. Кодыг дөрвөлжин дотор барина уу.',
+ 'Camera ready. Hold a member badge inside the square.':'Камер бэлэн. Гишүүний тэмдгийг дөрвөлжин дотор барина уу.','Checking in...':'Бүртгэж байна...','Adding walk-in...':'Шинэ оролцогч нэмж байна...',
+ 'The camera scanner could not load. Type the code below instead.':'Камер уншигч ачаалагдсангүй. Доор кодоо бичнэ үү.',
+ 'That code is not one of ours. Member passes, friend codes, event posters and task codes work here.':'Энэ код манайх биш байна. Гишүүний паспорт, найзын код, арга хэмжээний постер, даалгаврын код энд ажиллана.',
+ 'Choose a member first.':'Эхлээд гишүүнээ сонгоно уу.','Check-in failed':'Бүртгэл амжилтгүй',
+ /* toasts and shared */
+ 'Saved':'Хадгалагдлаа','Removed':'Устгагдлаа','Certificate downloaded':'Гэрчилгээ татагдлаа','Copied':'Хуулагдлаа','Signed up':'Бүртгүүллээ','Checked in':'Бүртгэгдлээ',
+ 'Something went wrong':'Алдаа гарлаа','Interact Club':'Интеракт клуб','Orkhon Khasu':'Орхон Хасу','Event':'Арга хэмжээ','Operations':'Зохион байгуулалт','Best fit':'Хамгийн тохиромжтой','President grant':'Ерөнхийлөгчийн олгосон цаг',
+ 'Art & Design':'Урлаг, дизайн','Events & Operations':'Арга хэмжээ, зохион байгуулалт','Finance & Marketing':'Санхүү, маркетинг','Community & Partnership':'Олон нийт, түншлэл','Sign in again':'Дахин нэвтэрнэ үү'
+};
+const MN_RX=[
+ [/^(\d+) of (\d+) members$/,'$2-с $1 гишүүн'],[/^(\d+) of (\d+) members, (\d+) volunteer slots open$/,'$2-с $1 гишүүн, $3 сул сайн дурын байр'],
+ [/^Hey, (.+)$/,'Сайн уу, $1'],[/^of (\d+) h goal$/,'$1 цагийн зорилгоос'],[/^to reach (.+)\.$/,(m,l)=>`${MN_UI[l]||l} болоход`],
+ [/^Check in, day (\d+)$/,'$1-р өдрийн ирц'],[/^Your booth:$/,'Таны байр:'],[/^Account: (.+)$/,'Бүртгэл: $1'],[/^Joined (.+)$/,'$1-д нэгдлээ'],
+ [/^(\d+) members?$/,'$1 гишүүн'],[/^Join (.+)$/,'$1-д нэгдэх'],[/^Led by (.+)$/,'Ахлагч: $1'],
+ [/^([\d.]+) hours in school, ([\d.]+) hours out of school$/,'Сургууль дотор $1 цаг, гадна $2 цаг'],
+ [/^10\+ hours in design, media or promo content$/,'Дизайн, медиа, сурталчилгаанд 10+ цаг'],[/^3\+ setups or teardowns for major school events$/,'Томоохон арга хэмжээний 3+ бэлтгэл, хураалт'],[/^3\+ out-of-school service trips$/,'Сургуулиас гадуурх 3+ үйлчилгээний аялал'],
+ [/^([\d.]+) h in school, ([\d.]+) h in the community$/,'Сургууль дотор $1 ц, олон нийтэд $2 ц'],[/^Issued (.+)$/,'Олгосон: $1'],
+ [/^(\d+) queued – will sync when online$/,'$1 хүлээгдэж байна – сүлжээнд холбогдоход илгээнэ']];
+function mnOne(k){if(MN_UI[k])return MN_UI[k];for(const [rx,to] of MN_RX)if(rx.test(k))return k.replace(rx,to);return null}
+/* whole phrase first; otherwise "A · B" and "A, B" lists are translated part by part (untranslated parts stay) */
+function mnText(t){const k=t.replace(/\s+/g,' ').trim();if(!k)return null;const w=mnOne(k);if(w!==null)return w;
+  for(const sep of [' · ',', ']){if(!k.includes(sep))continue;let hit=false;
+    const parts=k.split(sep).map(x=>{const v=mnOne(x)??(sep===' · '&&x.includes(', ')?mnText(x):null);if(v!==null){hit=true;return v}return x});
+    if(hit)return parts.join(sep)}
+  return null}
+function mnTranslate(root){if(LANG!=='mn'||!root||!document.createTreeWalker)return;
+  const skip=n=>{const e=n.nodeType===1?n:n.parentElement;return!e||!!e.closest('[data-notr],.pub,script,style,textarea,.chatlog,.msg')};
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;const todo=[];
+  while(n=w.nextNode())if(/[A-Za-z]/.test(n.nodeValue)&&!skip(n))todo.push(n);
+  todo.forEach(n=>{const v=mnText(n.nodeValue);if(v!==null){const m=n.nodeValue.match(/^(\s*)[\s\S]*?(\s*)$/);n.nodeValue=m[1]+v+m[2]}});
+  const els=root.querySelectorAll?[root,...root.querySelectorAll('[aria-label],[placeholder],[title]')]:[];
+  els.forEach(e=>{if(!e.getAttribute||skip(e))return;['aria-label','placeholder','title'].forEach(a=>{const o=e.getAttribute(a);const v=o&&mnText(o);if(v)e.setAttribute(a,v)})})}
+if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'&&document.body)
+  new MutationObserver(ms=>{if(LANG!=='mn')return;for(const m of ms)m.addedNodes.forEach(x=>{if(x.nodeType===1)mnTranslate(x);else if(x.nodeType===3&&x.parentElement)mnTranslate(x.parentElement)})}).observe(document.body,{childList:true,subtree:true});
 const tr=k=>(I18N[LANG]&&I18N[LANG][k])||I18N.en[k];
 const fmtH=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:1});
 /* tögrög: full amount below a million, then ₮12.5M (₮12.5 сая in Mongolian) so the figure stays on one line */
