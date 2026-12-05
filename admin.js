@@ -1,6 +1,8 @@
 const express = require('express');
 const { requireAuth, requireAdmin } = require('./middleware');
 const { audit } = require('./audit');
+const bcrypt = require('bcryptjs');
+const K = require('./lib');
 
 const router = express.Router();
 const ROLES = ['volunteer', 'member', 'lead', 'pres', 'admin'];
@@ -94,6 +96,29 @@ const toId = v => { const n = Number(v); return Number.isInteger(n) && n > 0 ? n
 // All submissions waiting for review, oldest first, with the volunteer and event attached.
 // Joined in code (three small queries) so it does not depend on PostgREST embed hints,
 // which are ambiguous here because hour_logs references users twice (user_id, reviewed_by).
+// Forgotten password: issue a one-time temporary password. The member must replace it at their next login
+// (the server answers nothing else until they do). The temporary password is shown to the admin once and never stored.
+router.post('/reset-password', async (req, res, next) => {
+  try {
+    const sb = req.app.locals.supabase;
+    const targetId = Number(req.body.targetUserId);
+    if (!Number.isInteger(targetId) || targetId < 1) return res.status(400).json({ error: 'Invalid user.' });
+    if (targetId === req.user.id) return res.status(400).json({ error: 'Use Change password for your own account.' });
+    if (!(await K.hasPwColumns(sb))) return res.status(503).json({ error: K.NEEDS_PW });
+    const { data: target, error: findErr } = await sb.from('users').select('id, name, email').eq('id', targetId).maybeSingle();
+    if (findErr) throw findErr;
+    if (!target) return res.status(404).json({ error: 'User not found.' });
+    const temp = K.tempPassword();
+    const { error } = await sb.from('users').update({ password_hash: await bcrypt.hash(temp, 12), must_change_password: true }).eq('id', targetId);
+    if (error) throw error;
+    await audit(sb, req.user, 'user.password_reset', 'user', targetId, { email: target.email });
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, tempPassword: temp, name: target.name, email: target.email });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/pending-hours', async (req, res, next) => {
   try {
     const sb = req.app.locals.supabase;

@@ -1,6 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
+const K = require('./lib');
 
 const router = express.Router();
 const BCRYPT_ROUNDS = 12;
@@ -18,7 +19,13 @@ const authLimiter = rateLimit({
   message: { error: 'Too many attempts. Try again in a few minutes.' },
 });
 
-const publicUser = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, sector: u.sector });
+const publicUser = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, sector: u.sector, mustChange: !!u.must_change_password });
+// bcrypt only uses the first 72 bytes, so longer input is refused instead of silently truncated
+function passwordProblem(p) {
+  if (p.length < 8) return 'Password must be at least 8 characters.';
+  if (Buffer.byteLength(p, 'utf8') > 72) return 'Password must be 72 bytes or fewer.';
+  return null;
+}
 
 // A fresh session id on login/register prevents session fixation.
 function startSession(req, userId) {
@@ -38,14 +45,14 @@ router.post('/register', authLimiter, async (req, res, next) => {
     const name = String(req.body.name || '').trim().replace(/\s+/g, ' ');
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
-    const confirmPassword = String(req.body.confirmPassword ?? req.body.confirm_password ?? '');
+    // The page checks the confirm box itself and does not send it; a client that does send one gets it checked here.
+    const confirmPassword = req.body.confirmPassword ?? req.body.confirm_password;
 
     if (name.length < 2 || name.length > 80) return res.status(400).json({ error: 'Enter your full name (2 to 80 characters).' });
     if (!EMAIL_RE.test(email) || email.length > 254) return res.status(400).json({ error: 'Enter a valid email address.' });
-    if (password !== confirmPassword) return res.status(400).json({ error: "Passwords don't match. Please enter the same password twice." });
-    if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
-    // bcrypt only uses the first 72 bytes, so reject longer input instead of silently truncating
-    if (Buffer.byteLength(password, 'utf8') > 72) return res.status(400).json({ error: 'Password must be 72 bytes or fewer.' });
+    if (confirmPassword != null && password !== String(confirmPassword)) return res.status(400).json({ error: "Passwords don't match. Please enter the same password twice." });
+    const bad = passwordProblem(password);
+    if (bad) return res.status(400).json({ error: bad });
 
     const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const supabase = req.app.locals.supabase;
@@ -88,6 +95,30 @@ router.post('/login', authLimiter, async (req, res, next) => {
 
     await startSession(req, user.id);
     res.json({ user: publicUser(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Change my password. Needed after an admin issues a temporary one (must_change_password), and open to everyone.
+const changeLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many attempts. Try again in a few minutes.' } });
+router.post('/change-password', changeLimiter, async (req, res, next) => {
+  try {
+    if (!req.user) return res.status(401).json({ error: 'Please log in.' });
+    const current = String(req.body.current || ''), password = String(req.body.password || '');
+    const bad = passwordProblem(password);
+    if (bad) return res.status(400).json({ error: bad });
+    if (password === current) return res.status(400).json({ error: 'Choose a password that is different from the current one.' });
+    const supabase = req.app.locals.supabase;
+    const { data: row, error } = await supabase.from('users').select('id, password_hash').eq('id', req.user.id).maybeSingle();
+    if (error) throw error;
+    if (!row || !(await bcrypt.compare(current, row.password_hash))) return res.status(400).json({ error: 'Your current password is not right.' });
+    const patch = { password_hash: await bcrypt.hash(password, BCRYPT_ROUNDS) };
+    if (await K.hasPwColumns(supabase)) Object.assign(patch, { must_change_password: false, password_changed_at: new Date().toISOString() });
+    const { error: uErr } = await supabase.from('users').update(patch).eq('id', req.user.id);
+    if (uErr) throw uErr;
+    await startSession(req, req.user.id);          // a fresh session id once the password changes
+    res.json({ ok: true, user: publicUser({ ...req.user, must_change_password: false }) });
   } catch (err) {
     next(err);
   }

@@ -1001,6 +1001,13 @@ tbody tr:hover{background:var(--bg)}
 @media(max-width:900px){.phero{grid-template-columns:minmax(0,1fr);padding:32px 0 48px}.loginpanel{position:static}.phero .heroknot{width:420px;height:420px;right:-160px;top:-60px;opacity:.5}.figs{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:560px){.pubnav>.btn{display:none}.phero .heroknot{width:340px;height:340px;right:-150px;top:-30px;opacity:.22}.card{padding:20px}.figs div:nth-child(n+3){margin-top:0}.psec{padding-top:52px}.steps3 li{grid-template-columns:52px minmax(0,1fr)}.steps3 .n{font-size:34px}}
 
+/* ---- change password ---- */
+.pwwrap{display:grid;place-items:center;min-height:calc(100vh - 160px);padding-top:32px;padding-bottom:48px}
+.pwwrap .loginpanel{width:min(440px,100%);position:static}
+#pwForm label{display:flex;flex-direction:column;gap:6px}
+.tempcode td{background:var(--gold-soft)}
+.tempw{font-size:16px;letter-spacing:.06em}
+
 /* ---- "You're in": the moment after an account is created ---- */
 .welcome{position:fixed;inset:0;z-index:60;background:var(--navy);color:var(--cream);overflow:auto;display:flex;justify-content:center}
 .welcome .wknot{position:fixed;width:min(150vw,900px);height:min(150vw,900px);left:50%;top:-18%;margin-left:max(-75vw,-450px);opacity:.14;animation:wspin 80s linear infinite;pointer-events:none}
@@ -1108,7 +1115,7 @@ function adopt(d){
 
 const termQ=()=>S.termView?'?term='+encodeURIComponent(S.termView):'';
 async function reload(){adopt(await api('/api/bootstrap'+termQ()));CERT.map={};EXPORT.key='';MOD.ver++;DATA.ready=true;DATA.err=''}
-function expired(x){if(x&&x.status===401){S.user=null;DATA.ready=false;modal('');authView('login','Your session expired. Please log in again.');return true}return false}
+function expired(x){if(x&&x.status===403&&x.data&&x.data.mustChange){pwView(true);return true}if(x&&x.status===401){S.user=null;DATA.ready=false;modal('');authView('login','Your session expired. Please log in again.');return true}return false}
 async function loadAll(){try{await reload()}catch(x){if(expired(x))return;DATA.err=x.message||'Could not load your club data.'}render()}
 
 /* ---------- derived ---------- */
@@ -1241,6 +1248,7 @@ function render(){
           ${r==='lead'&&isPres()?`<label class="menuselect">Sector<select aria-label="Sector" data-ch="lsec">${SECT.map(s=>`<option value="${s}" ${s===S.lead?'selected':''}>${SL(s)}</option>`).join('')}</select></label>`:''}</div>`
           :roles.map(([k,n])=>`<button hidden data-act="role" data-r="${k}" aria-pressed="${r===k}">${n}</button>`).join('') /* one view only: nothing to switch, nothing shown */}
         ${S.user.role==='admin'?'<button class="menuitem" data-act="admin">Admin Panel</button>':''}
+        <button class="menuitem" data-act="pwchange">Change password</button>
         <button class="menuitem" data-act="logout">Log out</button>
       </div></div>
     <button class="qbadge" data-act="qsync" hidden></button>
@@ -1536,6 +1544,16 @@ const A={
    const i=ADM.users.findIndex(u=>u.id===id);if(i>-1)ADM.users[i]={...ADM.users[i],...user};
    tr.outerHTML=admRowHtml(ADM.users[i]||user);admFilter();toast(user.name+' is now '+roleLabel(user.role))}
   catch(x){btn.disabled=false;btn.textContent='Save';toast(x.message)}},
+ pwchange(){closeMenus();pwView(false)},
+ async admreset(d,btn){
+  if(!confirm(`Give ${d.n} a temporary password?\n\nTheir current password stops working now. They must choose a new one when they next log in.`))return;
+  btn.disabled=true;
+  try{const r=await api('/api/admin/reset-password','POST',{targetUserId:Number(d.id)});
+   const row_=btn.closest&&btn.closest('tr');
+   const note=`<tr class="tempcode"><td colspan="6"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><span>Temporary password for <b>${esc(r.name)}</b>:</span><b class="mono tempw">${esc(r.tempPassword)}</b><button class="btn sm" data-act="admcopy" data-v="${esc(r.tempPassword)}">Copy</button><span class="small muted">Give it to them in person. It is shown only once; they choose their own at the next login.</span></div></td></tr>`;
+   if(row_&&row_.insertAdjacentHTML)row_.insertAdjacentHTML('afterend',note);ADM.lastTemp=r;toast('Temporary password created for '+r.name)}
+  catch(x){toast(x.message)}finally{btn.disabled=false}},
+ admcopy(d){if(navigator.clipboard)navigator.clipboard.writeText(d.v).then(()=>toast('Copied'),()=>{})},
  async admreview(d,btn){
   const btns=btn.closest('[data-lid]').querySelectorAll('button');btns.forEach(b=>b.disabled=true);
   try{await api('/api/admin/review-hour','POST',{logId:Number(d.id),status:d.s});
@@ -1730,7 +1748,9 @@ function applyUser(u){
 /* ---------- public page (signed out): the club's report to the school, with the member login ---------- */
 const I18N={
  en:{club:'Interact Club',school:'Orkhon Khasu School · Ulaanbaatar',kicker:'Service Above Self.',
- hA:'Small hands.',hB:'Big',hC:'change.',join:'Join the club',joinHero:'Join in 30 seconds →',seeProj:'See our projects',
+ pwT:'Change password',pwS:'Choose a new password for your account.',pwForcedT:'Choose a new password',pwForcedS:'An admin gave you a temporary password. Pick your own to continue.',
+  pwTemp:'Temporary password',pwCur:'Current password',pwNew:'New password',pwRule:'At least 8 characters, different from the current one.',pwSave:'Save new password',pwDone:'Password changed',cancel:'Cancel',logout:'Log out',
+  hA:'Small hands.',hB:'Big',hC:'change.',join:'Join the club',joinHero:'Join in 30 seconds →',seeProj:'See our projects',
   crewT:'Pick your crew.',howT:'How it works.',
   s1t:'Join and pick a sector',s1p:'One form. You start as a Volunteer and take standby slots at events.',
   s2t:'Show up and scan in',s2p:'Your live pass logs real hours at the door, and a Sector Head approves them.',
@@ -1756,7 +1776,9 @@ const I18N={
   mismatch:"Passwords don't match. Please enter the same password twice.",
   foot:'Interact is Rotary International’s service club for young people aged 12–18.'},
  mn:{club:'Интеракт клуб',school:'Орхон Хасу сургууль · Улаанбаатар',kicker:'Service Above Self — бусдын төлөө',
- hA:'Жижиг гар.',hB:'Том',hC:'өөрчлөлт.',join:'Клубт нэгдэх',joinHero:'30 секундэд нэгдэх →',seeProj:'Төслүүдийг харах',
+ pwT:'Нууц үг солих',pwS:'Бүртгэлдээ шинэ нууц үг сонгоно уу.',pwForcedT:'Шинэ нууц үг сонгоно уу',pwForcedS:'Админ танд түр нууц үг өгсөн. Үргэлжлүүлэхийн тулд өөрийнхөө нууц үгийг сонгоно уу.',
+  pwTemp:'Түр нууц үг',pwCur:'Одоогийн нууц үг',pwNew:'Шинэ нууц үг',pwRule:'Хамгийн багадаа 8 тэмдэгт, одоогийнхоос өөр байх.',pwSave:'Шинэ нууц үг хадгалах',pwDone:'Нууц үг солигдлоо',cancel:'Болих',logout:'Гарах',
+  hA:'Жижиг гар.',hB:'Том',hC:'өөрчлөлт.',join:'Клубт нэгдэх',joinHero:'30 секундэд нэгдэх →',seeProj:'Төслүүдийг харах',
   crewT:'Багаа сонго.',howT:'Хэрхэн ажилладаг вэ.',
   s1t:'Нэгдэж, салбараа сонго',s1p:'Ганц маягт. Та сайн дурын гишүүнээр эхэлж, арга хэмжээнд нөөц байраар оролцоно.',
   s2t:'Ирээд QR-аа уншуул',s2p:'Таны шууд QR код хаалган дээр жинхэнэ цагийг бүртгэж, салбарын ахлагч баталгаажуулна.',
@@ -1793,6 +1815,34 @@ const tr=k=>(I18N[LANG]&&I18N[LANG][k])||I18N.en[k];
 const fmtH=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:1});
 /* tögrög: full amount below a million, then ₮12.5M (₮12.5 сая in Mongolian) so the figure stays on one line */
 const fmtMNT=n=>{n=Number(n||0);return n>=1e6?'₮'+(Math.round(n/1e5)/10).toLocaleString('en-US')+(LANG==='mn'?' сая':'M'):'₮'+n.toLocaleString('en-US',{maximumFractionDigits:0})};
+
+/* ---------- change password: forced after an admin-issued temporary password, or from the account menu ---------- */
+function pwFormHtml(forced){
+  return`<form class="${forced?'loginpanel':'stack'}" id="pwForm" data-forced="${forced?1:0}" novalidate aria-labelledby="pwTitle">
+   <h2 id="pwTitle">${forced?tr('pwForcedT'):tr('pwT')}</h2>
+   <p class="sub muted">${forced?tr('pwForcedS'):tr('pwS')}</p>
+   <label>${forced?tr('pwTemp'):tr('pwCur')}<input type="password" name="current" autocomplete="current-password"></label>
+   <label>${tr('pwNew')}<input type="password" name="password" autocomplete="new-password"></label>
+   <label>${tr('confirm')}<input type="password" name="confirm" autocomplete="new-password" placeholder="${tr('confirmPh')}"></label>
+   <p class="small muted">${tr('pwRule')}</p>
+   <div class="err" id="pwErr" role="alert"></div>
+   <div class="row" style="gap:8px">${forced?'':'<button type="button" class="btn" data-act="cic">'+tr('cancel')+'</button>'}<button class="btn pri" type="submit">${tr('pwSave')}</button></div>
+   ${forced?`<p class="switch"><button type="button" data-act="logout">${tr('logout')}</button></p>`:''}
+  </form>`}
+function pwView(forced){
+  if(!forced){modal(pwFormHtml(false));return}
+  modal('');DATA.ready=false;
+  $('#app').innerHTML=`<div class="pub" lang="${LANG}"><header class="pubbar"><div class="pubin"><span class="lockup"><img src="/crest.webp" alt="Orkhon Khasu Interact Club crest" width="40" height="40"><span><b>${tr('club')}</b><small>${tr('school')}</small></span></span></div></header>
+   <main class="pubin pwwrap">${pwFormHtml(true)}</main></div>`}
+document.addEventListener('submit',async e=>{
+  const f=e.target.closest&&e.target.closest('#pwForm');if(!f||f.id!=='pwForm')return;e.preventDefault();
+  const err=$('#pwErr'),btn=f.querySelector('[type=submit]'),data=Object.fromEntries(new FormData(f));err.textContent='';
+  if(data.password!==data.confirm){err.textContent=tr('mismatch');const c=f.querySelector('[name=confirm]');if(c&&c.focus)c.focus();return}
+  btn.disabled=true;
+  try{const r=await api('/api/auth/change-password','POST',{current:data.current,password:data.password});
+    if(f.dataset.forced==='1'){applyUser(r.user);render();loadAll()}else closeModal();
+    toast(tr('pwDone'))}
+  catch(x){err.textContent=x.message;btn.disabled=false}});
 
 function authView(mode,msg){
   const reg=mode==='register';
@@ -1873,6 +1923,7 @@ document.addEventListener('submit',async e=>{
   }
   btn.disabled=true;
   try{const {user}=await api('/api/auth/'+f.dataset.mode,'POST',data);
+    if(user.mustChange){S.user=user;pwView(true);return}
     applyUser(user);S.welcome=f.dataset.mode==='register';render();loadAll();if(S.welcome){const g=$('.welgo');if(g&&g.focus)g.focus()}else toast('Welcome, '+user.name)}
   catch(x){err.textContent=x.message;btn.disabled=false}});
 
@@ -1893,7 +1944,7 @@ function admRowHtml(u){
      ${ADM_ROLES.map(([k,n])=>`<option value="${k}" ${k===u.role?'selected':''}>${n}</option>`).join('')}</select></td>
    <td><select class="admsel" aria-label="Sector for ${esc(u.name)}" ${['lead','member'].includes(u.role)&&!me?'':'disabled'}>
      <option value="">None</option>${SECT.map(s=>`<option value="${s}" ${s===u.sector?'selected':''}>${SL(s)}</option>`).join('')}</select></td>
-   <td><button class="btn sm pri" data-act="admsave" data-id="${u.id}" ${me?'disabled':''}>Save</button></td></tr>`}
+   <td class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm pri" data-act="admsave" data-id="${u.id}" ${me?'disabled':''}>Save</button>${me?'':`<button class="btn sm" data-act="admreset" data-id="${u.id}" data-n="${esc(u.name)}">Reset password</button>`}</td></tr>`}
 
 function admRosterHtml(){
   return `<input type="search" placeholder="Search by name or email" aria-label="Search users" data-in="admq" value="${esc(ADM.q)}">
@@ -2251,7 +2302,7 @@ async function loadStats(){
 function maybeStats(){if(statsViewOpen()&&!LIVE.stats&&!LIVE.err&&!LIVE.loading)loadStats()}
 
 async function boot(){
-  try{const {user}=await api('/api/auth/me');if(user){applyUser(user);render();loadAll()}else authView('login')}
+  try{const {user}=await api('/api/auth/me');if(user&&user.mustChange){S.user=user;pwView(true)}else if(user){applyUser(user);render();loadAll()}else authView('login')}
   catch(e){authView('login',e.status?'Server error ('+e.status+'). Please try again.':'Cannot reach the server. Is it running?')}}
 /* ---------- officer tools: President hour grants, member QR badges, door scanner ----------
    The two QR libraries load only when one of these dialogs opens, so the main page stays light. */

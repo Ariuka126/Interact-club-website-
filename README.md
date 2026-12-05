@@ -8,7 +8,7 @@ live data: there is no sample data anywhere in the app.
 ```
 server.js         app setup, sessions, user loading, routes, static hosting (only public/ is served)
 supabase.js       Supabase client (service_role key)
-auth.js           /api/auth/register | login | logout | me
+auth.js           /api/auth/register | login | logout | me | change-password
 admin.js          /api/admin/*   user roles, pending-hours queue (admin only)
 stats.js          /api/stats     dashboard numbers
 bootstrap.js      /api/bootstrap everything a screen needs, scoped to who is asking
@@ -20,26 +20,30 @@ friends.js        member pass, friend codes, lookups, friend requests and lists 
 tasks.js          volunteer tasks, rotating 45 s QR/PIN, check-in incl. offline queue  (club v2)
 terms.js          academic terms: create, start (archive the old one), v2 status       (club v2)
 lib.js            shared helpers (validation, live code, distance, paging)
-middleware.js     requireAuth, requireRole, requireAdmin
-schema.sql        full schema for a fresh database
-migrations/       002 admin role | 003 old cleanup | 004 live app tables | 005 clean slate | 006 hour grants + QR check-in
+middleware.js     requireAuth, requireRole, requireAdmin, passwordGate, security headers (CSP etc.)
+schema.sql        full schema for a fresh database (already includes everything below)
+*.sql             upgrades for an existing database, in the repo root: 002 admin role | 003 old sample-data cleanup |
+                  006 hour grants + QR check-in | 007 club v2 | 008 password reset
 public/index.html the app
 tests             npm test  (runs all.js: every suite, including grants.js and v2-spec.js; no install needed)
 ```
 
 ## Set up, in this order
 
-1. Supabase SQL editor: run `migrations/004_live_app.sql` (adds sign-ups, cheers, comments, venue and GPS columns, and row-level security).
-2. Supabase SQL editor: run `migrations/005_clean_slate.sql` (read STEP 1 first). It deletes events, sign-ups, hour logs, cheers and
-   comments, and keeps every registered account.
+1. New database: run `schema.sql` in the Supabase SQL editor and skip to step 6. Existing database: run the upgrades below
+   that you have not run yet (each one is safe to run again).
+2. If the database still has the old sample data, run `003_cleanup_sample_data.sql` (read it first; it keeps accounts).
 3. Supabase SQL editor: run `006_hour_grants.sql` (safe to run again; **re-run it if you ran an earlier copy**, so grants can be
    revoked). Until it runs the app still loads, but grants and QR check-in stay off and the server log says so.
 4. Supabase SQL editor: run `007_club_v2.sql` (after 006; safe to run again). It adds terms, divisions, chat, friends,
    volunteer tasks and their check-ins, locked to the server (RLS on, no public access). Until it runs the app works as
    before and the club-v2 pages stay hidden; the server log names the file.
-5. Render environment: `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `DATABASE_URL`. Optional: `QR_SECRET`
+5. Supabase SQL editor: run `008_password_reset.sql` (safe to run again). It lets admins issue a temporary password
+   and makes the member choose a new one at the next login. Until it runs, *Reset password* says the file is needed;
+   *Change password* works either way.
+6. Render environment: `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `DATABASE_URL`. Optional: `QR_SECRET`
    (secret for the live check-in codes, badges and task codes; defaults to `SESSION_SECRET`).
-6. Deploy.
+7. Deploy. `npm test` runs on every push (GitHub Actions, `.github/workflows/test.yml`).
 
 ## Club v2 (needs 007_club_v2.sql)
 

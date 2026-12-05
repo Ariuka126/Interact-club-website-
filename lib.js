@@ -121,6 +121,28 @@ async function hasV2Schema(sb) {
   throw error;
 }
 const NEEDS_V2 = 'This needs a database update. Ask an admin to run 007_club_v2.sql in Supabase.';
+// Is 008_password_reset.sql applied (users.must_change_password)? Same pattern as the checks above.
+const SCHEMA3 = { ok: null, at: 0 };
+async function hasPwColumns(sb) {
+  if (SCHEMA3.ok === true) return true;
+  if (SCHEMA3.ok === false && Date.now() - SCHEMA3.at < 60000) return false;
+  const { error } = await sb.from('users').select('id, must_change_password').limit(1);
+  SCHEMA3.at = Date.now();
+  if (!error) return (SCHEMA3.ok = true);
+  if (/42703|PGRST204|must_change|does not exist|column/i.test(`${error.code} ${error.message}`)) {
+    if (SCHEMA3.ok !== false) console.error('[schema] users has no must_change_password column. Run 008_password_reset.sql in the Supabase SQL editor; password resets are off until then.');
+    return (SCHEMA3.ok = false);
+  }
+  throw error;
+}
+const NEEDS_PW = 'This needs a database update. Ask an admin to run 008_password_reset.sql in Supabase.';
+// A readable temporary password: 12 characters in three groups, no look-alikes (I, O, 0, 1).
+const TEMP_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+function tempPassword() {
+  const b = require('crypto').randomBytes(12);
+  const c = Array.from(b, x => TEMP_ALPHABET[x % TEMP_ALPHABET.length]).join('');
+  return c.slice(0, 4) + '-' + c.slice(4, 8) + '-' + c.slice(8, 12);
+}
 // Express guard for every v2 route
 const requireV2 = async (req, res, next) => {
   try { if (!(await hasV2Schema(req.app.locals.supabase))) return res.status(503).json({ error: NEEDS_V2 }); next(); } catch (e) { next(e); }
@@ -209,6 +231,6 @@ module.exports = {
   SECTORS, VERIFY, GPS_RADIUS_M, toId, isStaff, lvl, round2, canManageSector,
   str, num, int, list, safeJson, qrWindow, qrCode, qrValid, qrSecondsLeft, badgeToken, badgeUser, distanceM,
   TASK_WINDOW_MS, taskWindow, taskPin, taskToken, taskSecondsLeft, taskWindowOk, taskTokenParse,
-  logHours, fetchAll, inBatches, hoursByUser, eventOut, hasGrantColumns, NEEDS_MIGRATION, hasV2Schema, NEEDS_V2, requireV2, currentTerm, DIVISION_NAME, inTermId, viewTerm,
+  logHours, fetchAll, inBatches, hoursByUser, eventOut, hasGrantColumns, NEEDS_MIGRATION, hasV2Schema, NEEDS_V2, requireV2, hasPwColumns, NEEDS_PW, tempPassword, currentTerm, DIVISION_NAME, inTermId, viewTerm,
   isPres, canRunSector, SECTOR_LABEL, canTreasury, cents, normalizeLink,
 };

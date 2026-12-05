@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS users (
                       CHECK (role IN ('admin','pres','lead','member','volunteer')),
   sector              TEXT CHECK (sector IS NULL OR sector IN ('Creative','Events','Finance','Community')),
   promotion_requested INTEGER NOT NULL DEFAULT 0 CHECK (promotion_requested IN (0,1)),
+  must_change_password BOOLEAN NOT NULL DEFAULT FALSE,   -- 008: set by an admin-issued temporary password
+  password_changed_at  TIMESTAMPTZ,
   created_at          TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

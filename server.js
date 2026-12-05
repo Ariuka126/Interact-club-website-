@@ -4,6 +4,8 @@ const express = require('express');
 const session = require('express-session');
 const { createSupabase, checkSupabase } = require('./supabase');
 const authRoutes = require('./auth');
+const { passwordGate, securityHeaders } = require('./middleware');
+const K = require('./lib');
 
 // Render sets RENDER=true; NODE_ENV may not be set there.
 const isProd = process.env.NODE_ENV === 'production' || !!process.env.RENDER;
@@ -16,6 +18,8 @@ if (!secret && isProd) {
 
 const app = express();
 app.set('trust proxy', 1); // Render terminates TLS in front of the app
+app.disable('x-powered-by');
+app.use(securityHeaders(isProd));
 
 app.use(express.json({ limit: '1mb' }));
 
@@ -39,6 +43,7 @@ app.use(
     secret: secret || 'dev-only-secret-change-me',
     resave: false,
     saveUninitialized: false,
+    rolling: true, // the 2-hour limit counts from the last request, so active members are not logged out mid-task
     store,
     cookie: {
       httpOnly: true,
@@ -59,9 +64,11 @@ checkSupabase(supabase)
 app.use(async (req, _res, next) => {
   req.user = null;
   if (req.session.userId) {
+    let cols = 'id, name, email, role, sector';
+    try { if (await K.hasPwColumns(supabase)) cols += ', must_change_password'; } catch (e) { console.error('[auth] schema check failed:', e.message); }
     const { data, error } = await supabase
       .from('users')
-      .select('id, name, email, role, sector')
+      .select(cols)
       .eq('id', req.session.userId)
       .maybeSingle();
     if (error) console.error('[auth] user lookup failed:', error.message);
@@ -69,6 +76,8 @@ app.use(async (req, _res, next) => {
   }
   next();
 });
+
+app.use(passwordGate); // a temporary password must be replaced before anything else answers
 
 // Dedicated, individual route mount points
 app.use('/api/auth', authRoutes);

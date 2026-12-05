@@ -26,8 +26,8 @@ const noMock = (b, where) => ok(`no sample/mock text on screen (${where})`, !MOC
   ok('volunteer: events empty state + promotion button', /No events yet/.test(vic.text()) && (await vic.go('vol', 'status'), /Request promotion to Active/.test(vic.text())));
   await pat.go('pres', 'center');
   const tiles = [...pat.app().matchAll(/<div class="card tile"><b>([^<]*)<\/b><span>([^<]*)<\/span>/g)].map(m => [m[2], m[1]]);
-  ok('command center: real numbers (7 accounts, 1 volunteer), zero for everything with no activity, never the old mock figures', JSON.stringify(tiles) === JSON.stringify([['Total club hours','0'],['Active members','7'],['On the keeplist','1'],['Pending approvals','0'],['Flagged entries','0'],['Events active','0']]) && !/1,240/.test(pat.text()), tiles);
-  ok('command center: member count comes from the database', (await call('GET', '/api/stats/', { user: row(2) })).json.activeMembers === 7);
+  ok('command center: real numbers (7 accounts: 5 members, 1 admin, 1 volunteer), zero for everything with no activity, never the old mock figures', JSON.stringify(tiles) === JSON.stringify([['Total club hours','0'],['Active members','5'],['On the keeplist','1'],['Pending approvals','0'],['Flagged entries','0'],['Events active','0']]) && !/1,240/.test(pat.text()), tiles);
+  ok('command center: member count comes from the database', (await call('GET', '/api/stats/', { user: row(2) })).json.activeMembers === 5); // 7 accounts: 1 admin and 1 volunteer are not counted
   await pat.go('pres', 'over');
   ok('overrides: empty states for all three lists', /No override requests/.test(pat.text()) && /No flagged entries/.test(pat.text()) && /Nothing pending/.test(pat.text()));
   await pat.go('pres', 'roster'); ok('roster: real members only', /Mia Member/.test(pat.text()) && /Vic Volunteer/.test(pat.text()) && !MOCK.test(pat.html()));
@@ -189,7 +189,7 @@ const noMock = (b, where) => ok(`no sample/mock text on screen (${where})`, !MOC
   T.__down = false; await mia4.act('retry'); ok('...and Try again recovers', mia4.X.DATA.ready && /Welcome back/.test(mia4.text()));
 
   /* ================= 12. privacy ================= */
-  ok('a member\'s screens never contain other people\'s emails or password hashes', !/@x\.com|password/i.test(mia2.html() + max.html() + vic3.html()));
+  ok('a member\'s screens never contain other people\'s emails or password hashes', !/@x\.com|password_hash|\$2[aby]\$/i.test(mia2.html() + max.html() + vic3.html())); // the word "password" itself is fine (Change password)
   await vic3.go('member', 'home'); noMock(mia2, 'member after activity'); noMock(pat, 'president after activity');
 
   /* ================= 13. create-account form: confirm password ================= */

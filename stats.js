@@ -26,7 +26,7 @@ router.get('/', requireAuth, async (req, res, next) => {
 
     const [activeMembers, keeplist, pendingApprovals, flaggedEntries, activeEvents, users, approved] =
       await Promise.all([
-        count(sb.from('users').select('id', head)),
+        count(sb.from('users').select('id', head).in('role', ['member', 'lead', 'pres'])), // promoted members; not admins or volunteers
         count(sb.from('users').select('id', head).eq('role', 'volunteer')),
         count(sb.from('hour_logs').select('id', head).eq('status', 'pending')),
         count(sb.from('hour_logs').select('id', head).eq('status', 'pending').eq('flagged', 1)),
