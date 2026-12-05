@@ -1,95 +1,138 @@
-# Todo: Club v2
+# Todo: Figma-led redesign
 
-Plan: `tasks/plan.md`. Every task: failing test first (`v2.js` suite), then code, then `npm test` (all suites) green,
-then one commit. Browser checks use the Playwright harness (real page, `/api` routed into the real routes).
+Plan: `tasks/plan.md`. Design contract (7 rules) is in the plan; every design task is checked against it.
+Verification command for build tasks: `npm test` (all suites) plus a Playwright screenshot of each changed screen at 1280 px and 390 px,
+light and dark, compared with the Figma frame (`get_screenshot`). Design tasks are "done" when the frame screenshot has been reviewed
+against the contract and the Figma node ids are recorded in `tasks/design/screens.md`.
 
-## [x] T0 Migration `007_club_v2.sql`
-Verified on a throwaway Postgres 16: applies after schema.sql + 006, re-runs cleanly, backfills divisions from
-sectors and terms on old rows, refuses stray event-less logs / duplicate check-ins / reverse duplicate friendships /
-a second current term / empty or unknown-division messages; `anon` cannot read new tables.
+## Phase 0: Access and baseline
 
-## [x] T1 Schema guard + harness support
-- [x] `K.hasV2Schema(sb)` (cached, re-checks every 60 s) like `hasGrantColumns`; bootstrap exposes `features.v2`
-- [x] `harness.js` knows the new tables (+ uniques) and the new routers
-- [x] Without 007: every v2 route → 503 naming `007_club_v2.sql`; app still loads
-Verify: `npm test`; v2.js "no migration" cases. Files: `lib.js`, `bootstrap.js`, `harness.js`, `v2.js`, `all.js`. Size: S
+## [ ] T0 Figma smoke test (go / no-go)
+**Description:** Prove this session can create and edit a Figma file on the user's account, and learn the real rate limits, before any design time is spent.
+**Acceptance criteria:**
+- [ ] A Design file "Interact Club - Redesign" exists in the user's drafts (planKey from `whoami`) and `create_session` succeeds
+- [ ] One `use_figma` write (a frame with text) succeeds and `get_screenshot` returns it
+- [ ] Rate limits and seat limits are written down; verdict recorded in `tasks/design/README.md`: **Plan A** (continue in Figma) or **Plan B** (HTML prototypes first)
+**Verification:** screenshot of the test frame; if any call is refused, the exact error is quoted to the user with the options.
+**Dependencies:** none. **Files:** `tasks/design/README.md`. **Scope:** XS
 
-## [x] T2 Visual system + desktop sidebar
-- [x] New tokens (paper `#F7F5F0` / obsidian `#111110`, `#005DAA`, gold `#F7A81B`, ink); mono only for hours/times/IDs
-- [x] Left sidebar with 5 headings listing every page for the role; no "More"; active item obvious
-- [x] All tab keys still inside `<nav class="tabs" role="tablist">`; role switcher stays in the account menu
-Verify: `npm test`; screenshots desktop light/dark. Files: `public/index.html`, `grants.js` (nav assertions). Size: M
+## [ ] T1 Capture "before"
+**Description:** Put the current site into Figma so before/after can be compared and so the old structure is available as reference.
+**Acceptance criteria:**
+- [ ] 6 current screens (public, member home, events, divisions+chat, command center, passport) captured at 1280 and 390 via `html_to_figma` from harness-rendered static HTML
+- [ ] They sit on a "00 Before" page, named, and are not edited later
+**Verification:** `get_screenshot` of the page shows all six. **Dependencies:** T0 (Plan A). **Files:** a throwaway script in the scratchpad, `tasks/design/screens.md`. **Scope:** S
 
-## [x] T3 Mobile shell + feedback states
-- [x] Bottom bar (Home, Divisions, Scan (centre), Events, Passport) under 760 px; "All pages" sheet for the rest
-- [x] Skeleton screen while bootstrap loads (cold start); buttons disable + show progress until the request ends
-- [x] Toasts for the named actions ("Hours approved", "Joined Art & Design", "Checked into Stage Setup")
-Verify: `npm test`; 390 px screenshots; double-click a submit → one request. Files: `public/index.html`, `v2.js`. Size: M
+## Phase 1: Foundations
 
-### Checkpoint A — existing checks green; new shell reviewed on desktop / phone / dark
+## [ ] T2 Design contract + tokens in Figma
+**Description:** Turn the crest and the contract into variables and styles: palette, type scale, spacing, radius, and a font specimen that proves Mongolian text works.
+**Acceptance criteria:**
+- [ ] Palette derived from the crest (navy, royal blue, crimson, gold, cream/ink neutrals) as primitives, then semantic variables (surface, ink, band-1..4, accent, success/warn/danger) with **Light and Dark modes**
+- [ ] Type scale (display XL to caption) as text styles; display, body, mono and one script face all pass a specimen containing "Өө Үү Мөнхзул Бат-Эрдэнэ" (no fallback glyphs)
+- [ ] Spacing (8 px scale) and 3 radii only; 2 elevations at most
+- [ ] Token table exported to `tasks/design/tokens.md` (name, light, dark) ready to become CSS variables
+**Verification:** screenshots of the Foundations page and the specimen at 2x. **Dependencies:** T0. **Files:** `tasks/design/tokens.md`. **Scope:** M
 
-## [x] T4 Divisions hub
-- [x] `GET /api/divisions` (all four: leads, member count, term hours, active tasks, my membership)
-- [x] `POST /api/divisions/:key/join|leave` (members), `POST /api/divisions/:key/members` assign/remove/make lead (pres; leads for their own)
-- [x] Hub view: leads, members, hours, tasks; "Join Art & Design" toast
-Verify: `npm test` (permissions, term scoping). Files: `divisions.js`, `server.js`, `public/index.html`, `v2.js`. Size: M
+## [ ] T3 Component library in Figma
+**Description:** Build the reusable pieces with variants for desktop and phone, using only CSS-expressible properties.
+**Acceptance criteria:**
+- [ ] Components: sidebar nav + group header, bottom bar (with raised Scan), page header (display), section band (4 colours), list row, metadata line, status dot, button set (primary/gold/quiet/danger), form field, big stat, tier track, message, QR card, avatar/initials, modal, side drawer, toast, empty state (crest graphic), skeleton
+- [ ] Crest graphics (knot, laurel arcs, shield cut-out) as reusable vectors
+- [ ] No component uses a drop shadow, gradient or border-heavy card (contract rules 1, 4)
+**Verification:** component sheet screenshot; every component checked against the contract list. **Dependencies:** T2. **Files:** none (Figma). **Scope:** L (split in two sessions if needed)
 
-## [x] T5 Division chat (SSE)
-- [x] `GET /api/divisions/:key/messages?before=` history (members of that division, officers)
-- [x] `POST …/messages` (1–1000 chars, rate-limited), `POST …/messages/:id/pin`, `DELETE …/messages/:id` (lead/pres, soft)
-- [x] `GET …/stream` SSE: new/pinned/deleted events, heartbeat, `Last-Event-ID`; unread counts via `division_reads`
-- [x] UI: initials avatar, role badge, mono timestamps, pinned bar, unread badges, auto-scroll unless reading history
-Verify: `npm test` (non-member refused, moderation, unread math); two browsers chatting live. Size: M
+### Checkpoint A: foundations review
+- [ ] The user has seen the token sheet, the specimen and the component sheet and approved fonts, palette and the "feel"
+- [ ] Changes requested are made before any screen is designed
 
-## [x] T6 Member pass + friends
-- [x] `friend_code` (6 chars, no look-alike letters) created on first use; `GET /api/me/pass`
-- [x] `GET /api/members/lookup?code=|badge=` → mini profile (name, divisions, L1–L4) — no email, no hours detail
-- [x] `POST /api/friends` (request), `POST /api/friends/:id/accept|decline`, `DELETE /api/friends/:id`, `GET /api/friends` (shared divisions, mutual events)
-Verify: `npm test` (no self/duplicate, privacy of lookup). Size: M
+## Phase 2: All screens (desktop 1440 + phone 390, English + a Mongolian long-text variant)
 
-## [x] T7 Unified scanner
-- [x] One scanner modal (html5-qrcode, existing SRI loader) + manual code box; recognises `ICH1.` (member), `ICHE.` (event), `ICHT.` (task), 6-char friend code, 6-digit task PIN
-- [x] Opens from the bottom bar Scan button and the header; camera-permission and no-camera states
-Verify: `npm test` (dispatch per prefix via manual entry); fake-camera Chromium scan. Size: S
+## [ ] T4 Public page, login, register
+**Acceptance criteria:**
+- [ ] Hero is type-led (motto at display XL) with crest graphic, live figures set huge, four sectors as colour bands, projects as an open list, EN/MN switch, login/register as the one card
+- [ ] Phone version reads top to bottom without horizontal scroll
+**Verification:** frames reviewed vs contract; Mongolian variant has no overflow. **Dependencies:** T3. **Scope:** M
 
-### Checkpoint B — join a division, chat live in two browsers, scan each other, become friends
+## [ ] T5 Member: My impact, My Passport, Certificate, Friends
+**Acceptance criteria:**
+- [ ] My impact leads with the hours number and the tier as a colour-block progress, not a ring chart in a card; badges as large marks, not a list of chips
+- [ ] My Passport, Friends (requests, list, add by code) and the profile card designed
+- [ ] Certificate (printed and the PDF drawing) redesigned as one artwork on A4 landscape with crest, ID and seal
+**Verification:** frames vs contract. **Dependencies:** T3. **Scope:** M
 
-## [x] T8 Event join QR
-- [x] Join token on create (and lazily for old events); `GET /api/events/:id/join-qr` (officers); full-screen projector view with Print
-- [x] `POST /api/events/join {token}` → signup (`joined_via='qr'`, capacity + waiver rules), "My events" updates
-Verify: `npm test`. Size: S
+## [ ] T6 Events & QR
+**Acceptance criteria:**
+- [ ] Events list and card (metadata line, one status dot), empty state with graphic (no void)
+- [ ] Join poster, scanner, tasks manager, rotating-code projector, check-in confirmation, "Queued - will sync" state
+- [ ] Door scanner results readable at arm's length on a phone
+**Verification:** frames vs contract. **Dependencies:** T3. **Scope:** M
 
-## [x] T9 Volunteer tasks + rotating check-in
-- [x] CRUD `POST/PATCH/DELETE /api/tasks` (division lead for own division, pres; optional event; hours 0.25–12; pending/auto; capacity)
-- [x] `GET /api/tasks/:id/token` (officer): token + 6-digit PIN for the current 45 s window; projector view with countdown
-- [x] `POST /api/tasks/checkin {token|pin, taskId}` → `hour_logs` + `task_checkins`; one per member per task; confirmation screen
-Verify: `npm test` (expired/forged token, wrong division, capacity, auto vs pending, duplicate). Size: M
+## [ ] T7 Divisions & chat, All pages, bottom bar
+**Acceptance criteria:**
+- [ ] Division hub with colour identity per division, chat with pinned announcement, unread markers, member list
+- [ ] All pages sheet and the phone bottom bar with the raised Scan button
+**Verification:** frames vs contract; chat with 30 messages and with 0. **Dependencies:** T3. **Scope:** M
 
-## [x] T10 Offline queue
-- [x] Failed network on join/check-in → saved in `localStorage` ("Queued – will sync when online" badge)
-- [x] Sync on `online` + app start; server accepts a queued task token ≤ 20 min after its window, forces `pending`, `offline=true`
-Verify: `npm test` (late/forged queued scans refused, queued ones pending); browser offline simulation. Size: S
+## [ ] T8 Officers
+**Acceptance criteria:**
+- [ ] Command Center (clickable figures, `?` rules), approvals drawer with batch actions, Overrides, Roster, Treasury ledger (tabular numbers), Terms, Admin panel
+- [ ] Data screens stay calm: fewer colours than the public pages, but the same type scale
+**Verification:** frames vs contract. **Dependencies:** T3. **Scope:** L (two sessions)
 
-### Checkpoint C — an event night end to end, including a Wi-Fi drop
+## [ ] T9 States and dark mode
+**Acceptance criteria:**
+- [ ] Loading skeletons, cold-start message, errors, toasts, archive banner, 403/empty states
+- [ ] Every screen checked in Dark mode (variable mode switch only, no redraw)
+**Verification:** screenshots of each state in both modes. **Dependencies:** T4-T8. **Scope:** M
 
-## [x] T11 Approvals drawer
-- [x] Command Center "Pending approvals", "Flagged entries", "On the keeplist" are buttons opening a filtered drawer
-- [x] `POST /api/hours/batch-review {ids, status, note}` (same rules as single review; per-id result); Approve, Reject with note, Batch approve selected
-- [x] `?` tooltips: what flags an entry, what puts a member on the keeplist (from the attendance rule)
-Verify: `npm test`. Size: M
+### Checkpoint B: full design approval
+- [ ] The user has reviewed all screens in Figma (comments resolved) and says "build it"
+- [ ] `tasks/design/screens.md` lists every screen with its Figma node id and export
 
-## [x] T12 My Passport
-- [x] Member home → Passport: exact progress to next tier, earned badges, pass QR, friends, events attended
-- [x] "Download certificate (PDF)" via jsPDF (pinned version + SRI), named `Certificate-<Name>.pdf`
-Verify: `npm test`; downloaded PDF opens and shows name/hours/ID. Size: M
+## Phase 3: Build
 
-## [x] T13 Academic terms
-- [x] `GET/POST /api/terms`, make current, archive (pres); selector in the header (current by default)
-- [x] Totals, leaderboard, roster, Command Center filtered by term; archived term = read-only (writes refused)
-Verify: `npm test` (two terms, totals split, archive refuses writes). Size: M
+## [ ] T10 Tokens, fonts, base components in CSS
+**Acceptance criteria:**
+- [ ] `get_variable_defs` values become CSS variables (light + `prefers-color-scheme: dark`); fonts loaded with `display=swap` and Cyrillic subset
+- [ ] The dead base stylesheet is removed; `e2e-spec.js:32-34` assertions rewritten to the new tokens with a note in the commit message
+- [ ] Buttons, form fields, status dot, metadata line, section band, list row, big stat exist as CSS classes
+**Verification:** `npm test` green; screenshot of a token/component test page equals the Figma component sheet. **Dependencies:** Checkpoint B. **Files:** `public/index.html`, `e2e-spec.js`. **Scope:** M
 
-## [x] T14 Docs + final pass
-- [x] README setup order (006 → 007) and features; `schema.sql` mirrors 007; final screenshots
-Verify: `npm test`. Size: S
+## [ ] T11 Shell
+**Acceptance criteria:** sidebar/bottom bar/page header/section bands match Figma; all `data-t`/`data-act` hooks unchanged; Scan raised button works.
+**Verification:** `npm test`; screenshots of 4 role views at 1280 and 390. **Dependencies:** T10. **Scope:** M
 
-### Checkpoint D — all green, reviewed, ready to push
+## [ ] T12 Public page + auth
+**Acceptance criteria:** matches T4 frames in EN and MN; login/register behaviour and the EN/MN toggle unchanged.
+**Verification:** `npm test` (e2e login tests); screenshots vs frames. **Dependencies:** T11. **Scope:** M
+
+### Checkpoint C: first slice reviewed on a real phone
+- [ ] Branch pushed; the user opens it on their phone and approves the direction in code (not only in Figma)
+
+## [ ] T13 Member screens + certificate
+**Acceptance criteria:** My impact, Passport, Friends, Certificate match frames; the PDF drawing code uses the new type and colours and still renders Mongolian names.
+**Verification:** `npm test`; download a PDF with a Cyrillic name and inspect it. **Dependencies:** C. **Scope:** M
+
+## [ ] T14 Events & QR screens
+**Acceptance criteria:** events, join poster, scanner, tasks manager, projector, confirmation and offline states match frames; rotating code and PIN unchanged.
+**Verification:** `npm test`; the Chromium fake-camera scan and offline run still pass. **Dependencies:** C. **Scope:** M
+
+## [ ] T15 Divisions & chat
+**Acceptance criteria:** hubs and chat match frames; live chat between two browsers still works; unread badges unchanged.
+**Verification:** `npm test`; two-window live chat run. **Dependencies:** C. **Scope:** M
+
+## [ ] T16 Officer screens
+**Acceptance criteria:** Command Center, drawer, Overrides, Roster, Treasury, Terms, Admin panel match frames; every officer action still works.
+**Verification:** `npm test` (all existing officer tests); screenshots vs frames. **Dependencies:** C. **Scope:** L (two sessions)
+
+## [ ] T17 Polish
+**Acceptance criteria:**
+- [ ] Motion limited to 3 subtle transitions, all off under `prefers-reduced-motion`
+- [ ] Contrast >= 4.5:1 on body text in both modes; keyboard path through nav, menus and dialogs works
+- [ ] Mongolian long-text pass on every screen: no clipping or overflow
+- [ ] README "Look and feel" rewritten; `tasks/design/` holds token table, node ids, before/after screenshots
+**Verification:** `npm test`; side-by-side screenshot sheet for all screens. **Dependencies:** T13-T16. **Scope:** M
+
+### Checkpoint D: ready to push
+- [ ] All tests green; screenshots match Figma; the user approves; then push to the branch and (when told) to `main`
