@@ -919,7 +919,28 @@ tbody tr:hover{background:var(--bg)}
 .cert.v3 .seal b{font-size:10px}
 .cert.v3 .eyebrow,.cert.v3 h2{padding-right:70px}
 }@media print{.cert.v3{box-shadow:none;border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-}</style>
+}
+/* ---- division colour identity ---- */
+.card.ev{box-shadow:inset 0 5px 0 var(--sec,transparent)}
+.divitem{position:relative;padding-left:30px}.divitem::before{content:"";position:absolute;left:12px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--sec)}
+.divitem.on{background:var(--sec);color:#fff}.divitem.on b,.divitem.on small{color:#fff}.divitem.on::before{background:#fff}
+.divitem.on[style*="F7A81B"],.divitem.on[style*="F7A81B"] b,.divitem.on[style*="F7A81B"] small{color:#14213D}.divitem.on[style*="F7A81B"]::before{background:#14213D}
+.hub .hubhead{background:var(--sec);color:#fff;border-radius:18px;padding:22px 24px;margin:-4px -4px 6px}
+.hub .hubhead .hubtitle{color:inherit}.hub .hubhead .muted{color:rgba(255,255,255,.82)}
+.hub[style*="F7A81B"] .hubhead{color:#14213D}.hub[style*="F7A81B"] .hubhead .muted{color:rgba(20,33,61,.75)}
+.hub .hubhead .btn:not(.pri){background:rgba(255,255,255,.92);color:#14213D;border-color:transparent}.hub .hubhead .btn.pri{background:#14213D;color:#fff}
+/* ---- pick your crew ---- */
+.crewpick h2{font-family:var(--f-display);font-weight:800;font-size:clamp(24px,4vw,32px);letter-spacing:-.02em;margin:0}
+.crewgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.crewbtn{all:unset;box-sizing:border-box;cursor:pointer;background:var(--sec);color:#fff;border-radius:20px;padding:18px 16px;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;transition:transform .15s ease}
+.crewbtn[style*="F7A81B"]{color:#14213D}.crewbtn b{font-family:var(--f-display);font-weight:800;font-size:17px;line-height:1.15}.crewbtn span{font-size:13px;font-weight:700;opacity:.9}
+.crewbtn:hover{transform:translateY(-2px)}.crewbtn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media(max-width:420px){.crewgrid{grid-template-columns:minmax(0,1fr)}.crewbtn{min-height:72px}}
+/* ---- milestone celebration (reuses the "You're in" overlay) ---- */
+.celebrate h1{font-size:clamp(34px,9vw,68px);line-height:1}.celnum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;justify-content:flex-start;margin:6px 0}
+.celnum b{font-family:var(--f-display);font-weight:900;font-size:clamp(72px,16vw,128px);line-height:.9;color:var(--gold);letter-spacing:-.05em}
+.celnum span{font-family:'Caveat',cursive;font-size:34px;font-weight:700;color:#fff}
+</style>
 
 <div id="app"></div>
 <div id="modal"></div>
@@ -933,6 +954,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const SECT=['Creative','Events','Finance','Community'];
 const SECTOR_LABEL={Events:'Events & Operations',Finance:'Finance & Marketing',Community:'Community & Partnership',Creative:'Art & Design'}; /* Creative = the Art & Design division */
 const SL=s=>SECTOR_LABEL[s]||s||'';
+/* each division has its own colour from the crest: used on event cards, the division list and hub headers */
+const SEC_COLOR={Creative:'#C8323C',Events:'#1F3FA8',Finance:'#F7A81B',Community:'#1E8C5A'};
+const SECC=s=>SEC_COLOR[s]||'#14213D';
 const LV=['Novice Interactor','Active Change Maker','Community Leader','Rotary Ambassador'];
 const LVMIN=[0,10,25,50];
 const lvl=h=>h<10?0:h<25?1:h<50?2:3;
@@ -969,7 +993,37 @@ function adopt(d){
 const termQ=()=>S.termView?'?term='+encodeURIComponent(S.termView):'';
 async function reload(){adopt(await api('/api/bootstrap'+termQ()));CERT.map={};EXPORT.key='';MOD.ver++;DATA.ready=true;DATA.err=''}
 function expired(x){if(x&&x.status===403&&x.data&&x.data.mustChange){pwView(true);return true}if(x&&x.status===401){S.user=null;DATA.ready=false;modal('');authView('login','Your session expired. Please log in again.');return true}return false}
-async function loadAll(){try{await reload()}catch(x){if(expired(x))return;DATA.err=x.message||'Could not load your club data.'}render()}
+async function loadAll(){try{await reload()}catch(x){if(expired(x))return;DATA.err=x.message||'Could not load your club data.'}render();if(DATA.ready)afterLoad()}
+/* ---------- after the data arrives: milestone celebrations, then "pick your crew" ---------- */
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function afterLoad(){if(S.welcome||typeof localStorage==='undefined')return;
+  const ms=milestone();if(ms){S.celebrate=ms;render();return}
+  maybeCrew()}
+/* compares approved hours with what this browser saw last time; the first visit only records */
+function milestone(){const p=P(ME);if(!p)return null;const t=p.in+p.out,lv=lvl(t),k='ic_ms_'+ME,prev=LS.get(k);LS.set(k,{t,lv});
+  if(!prev||typeof prev.t!=='number')return null;
+  if(lv>prev.lv)return{kind:'level',t,lv};
+  if(prev.t===0&&t>0)return{kind:'first',t,lv};
+  return null}
+function celebrateHtml(){const c=S.celebrate;if(!c)return'';
+  const lvl=c.kind==='level';
+  return`<div class="welcome celebrate" role="dialog" aria-modal="true" aria-labelledby="celT">
+   <div class="conf" aria-hidden="true">${CONF.map(([x,y,w,h,col,r,d])=>`<i style="left:${x}%;top:${y}%;width:${w}px;height:${h}px;background:${col};border-radius:${r}px;animation-delay:${d}s"></i>`).join('')}</div>
+   <div class="welin">
+    <span class="welhi">${tr(lvl?'msLvHi':'msFirstHi')}</span>
+    <h1 id="celT">${lvl?esc(tr('msLvT').replace('{n}',c.lv+1)):tr('msFirstT')}</h1>
+    <div class="celnum"><b class="mono">${f1(c.t)}</b><span>${tr('msHours')}</span></div>
+    <p class="wellede">${lvl?esc(tr('msLvLede').replace('{l}',LV[c.lv])):tr('msFirstLede')}</p>
+    <button class="btn gold welgo" data-act="celebratedone">${tr('msGo')}</button>
+   </div></div>`}
+/* members (not volunteers) with no division this term are asked once to pick one */
+function maybeCrew(){if(!DATA.features||!DATA.features.v2||!(DATA.divisions||[]).length)return;
+  if(!['member','lead','pres'].includes(S.user.role)||(DATA.myDivs||[]).length)return;
+  if(DATA.term&&DATA.term.archived)return;
+  if(LS.get('ic_crew_'+ME))return;
+  modal(`<div class="crewpick stack"><span class="eyebrow">${tr('crewEy')}</span><h2>${tr('crewT')}</h2><p class="muted">${tr('crewS')}</p>
+   <div class="crewgrid">${DATA.divisions.map(d=>`<button class="crewbtn" style="--sec:${SECC(d.key)}" data-act="crewjoin" data-k="${esc(d.key)}"><b>${esc(LANG==='mn'&&d.name_mn?d.name_mn:d.name)}</b><span>${tr('crewJoin')}</span></button>`).join('')}</div>
+   <button class="btn sm" data-act="crewlater">${tr('crewLater')}</button></div>`)}
 
 /* ---------- derived ---------- */
 function hrs(mid){const m=P(mid)||{in:0,out:0};
@@ -1080,7 +1134,7 @@ function welcomeHtml(){if(!S.welcome||!S.user)return'';
 function render(){
   if(!S.user)return;
   if(!DATA.ready){$('#app').innerHTML=DATA.err?`<div class="authwrap"><div class="card stack authcard"><p class="err">${esc(DATA.err)}</p><button class="btn pri" data-act="retry">Try again</button></div></div>`:`<div class="shell boot" role="status" aria-live="polite"><aside class="bootside"><i class="skel" style="height:34px;width:70%"></i><i class="skel"></i><i class="skel"></i><i class="skel"></i></aside>
-   <div class="wrap"><i class="skel" style="height:28px;width:40%;min-height:0"></i><p class="muted boot-msg" id="bootMsg">Loading your club data...</p><div class="grid g3"><i class="skel"></i><i class="skel"></i><i class="skel"></i></div><div class="grid"><i class="skel tall"></i><i class="skel tall"></i></div></div></div>${welcomeHtml()}`;
+   <div class="wrap"><i class="skel" style="height:28px;width:40%;min-height:0"></i><p class="muted boot-msg" id="bootMsg">Loading your club data...</p><div class="grid g3"><i class="skel"></i><i class="skel"></i><i class="skel"></i></div><div class="grid"><i class="skel tall"></i><i class="skel tall"></i></div></div></div>${welcomeHtml()}${celebrateHtml()}`;
    clearTimeout(render.slow);render.slow=setTimeout(()=>{const m=$('#bootMsg');if(m&&!DATA.ready)m.textContent='Waking up the server. The first visit after a quiet spell can take about 30 seconds.'},4000);return}
   const r=S.role,tabs=tabsFor(r),tab=tabs.some(x=>x[0]===S.tab[r])?S.tab[r]:tabs[0][0];S.tab[r]=tab;
   maybeStats();maybeCert();maybeExport();maybeMod();
@@ -1111,7 +1165,7 @@ function render(){
     ${archivedView()?`<div class="archivebar" role="status">Viewing <b>${esc(DATA.viewTerm.label)}</b> · archived, read-only totals <button class="btn sm" data-act="termnow">Back to ${esc(DATA.term.label)}</button></div>`:''}
     <div id="view" class="stack" style="gap:16px">${VIEW[r][tab]()}</div>
   </main></div>
-  ${bottomBar(r,tabs,tab,cnt)}${welcomeHtml()}`;
+  ${bottomBar(r,tabs,tab,cnt)}${welcomeHtml()}${celebrateHtml()}`;
   if(S.chatWant&&tab==='div')ensureChat(S.chatWant);else if(CHAT.key)stopChat();
   paintQueue();if(!render.synced){render.synced=true;setTimeout(syncQueue,1500)}
   afterRender();
@@ -1136,7 +1190,7 @@ function evCard(e,mode){
   const st=e.active?'live':s||(mode==='vol'&&e.vsign.includes(ME))?'in':full?'full':'open';
   const stLabel={live:'Active now',in:"You're in",full:'Full',open:'Open'}[st];
   const names=e.signups.slice(0,8).map(x=>nameOf(x.m)).join(', ')+(e.signups.length>8?` and ${e.signups.length-8} more`:'');
-  return`<article class="card ev stack">
+  return`<article class="card ev stack" style="--sec:${SECC(e.sec)}">
     <div class="row between" style="align-items:flex-start"><h3>${esc(e.t)}</h3><span class="pill gold mono">${f1(e.h)} h${e.days?' / day':''}</span></div>
     <p class="evmeta"><span class="mono">${esc(e.date)}</span><span>${esc(e.loc)}</span><span>${SL(e.sec)}</span><span>${e.type==='in'?'In-school':'Out-of-school'}</span></p>
     <p class="evstat ${st}"><i aria-hidden="true"></i><b>${stLabel}</b><span>${e.signups.length} of ${e.cap} members${mode==='vol'?`, ${vOpen} volunteer slots open`:''}</span></p>
@@ -1387,6 +1441,9 @@ const A={
   if(f&&f.querySelectorAll)f.querySelectorAll('input[name]').forEach(i=>{if(i.type!=='password')keep[i.name]=i.value});
   authView(mode||'login');const g=$('#authForm');
   if(g&&g.querySelector)for(const [k,v] of Object.entries(keep)){const i=g.querySelector(`[name="${k}"]`);if(i)i.value=v}},
+ celebratedone(){S.celebrate=null;render();maybeCrew()},
+ crewlater(){LS.set('ic_crew_'+ME,1);closeModal()},
+ crewjoin(d){LS.set('ic_crew_'+ME,1);const n=(DATA.divisions.find(x=>x.key===d.k)||{}).name||d.k;closeModal();return run(()=>api('/api/divisions/'+d.k+'/join','POST'),tr('crewDone').replace('{n}',n)).then(()=>{DATA.myDivs=[...(DATA.myDivs||[]),d.k];refetch('divs')})},
  welcomego(){S.welcome=false;if(S.role==='vol')S.tab.vol='events';render();const v=$('#view');if(v&&v.scrollIntoView)window.scrollTo&&window.scrollTo(0,0)},
  retry(){DATA.ready=false;DATA.err='';render();loadAll()},
  async admin(){
@@ -1564,7 +1621,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
   if(e.target.classList&&e.target.classList.contains('scrim'))closeModal()});
 document.addEventListener('input',e=>{const t=e.target.closest('[data-in]');if(t&&IN_[t.dataset.in])IN_[t.dataset.in](t.value,t)});
 document.addEventListener('change',e=>{const t=e.target.closest('[data-ch]');if(t&&CH[t.dataset.ch])CH[t.dataset.ch](t.value,t,t.dataset)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.welcome){A.welcomego();return}if(e.key==='Escape'&&openMenu()){const b=openMenu().previousElementSibling;closeMenus();if(b&&b.focus)b.focus();return}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.welcome){A.welcomego();return}if(e.key==='Escape'&&S.celebrate){A.celebratedone();return}if(e.key==='Escape'&&openMenu()){const b=openMenu().previousElementSibling;closeMenus();if(b&&b.focus)b.focus();return}
   if(!$('#modal').innerHTML)return;if(e.key==='Escape')return closeModal();
   if(e.key==='Tab'){const sh=$('#modal').querySelector&&$('#modal').querySelector('.sheet');if(!sh)return;
     const f=[...sh.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')].filter(x=>x.offsetParent!==null);
@@ -1609,7 +1666,7 @@ function applyUser(u){
 
 /* ---------- public page (signed out): the club's report to the school, with the member login ---------- */
 const I18N={
- en:{club:'Interact Club',school:'Orkhon Khasu School · Ulaanbaatar',kicker:'Service Above Self.',
+ en:{msFirstHi:'First hours in!',msFirstT:'Your first hours are approved.',msFirstLede:'A Sector Head checked them. They now count toward your certificate.',msHours:'verified hours',msLvHi:'Level up!',msLvT:'You reached Level {n}.',msLvLede:'Your level is now {l}. Keep going.',msGo:'Keep going',crewEy:'One more step',crewT:'Pick your crew',crewS:'Join a division to get its chat, tasks and events. You can join more later.',crewJoin:'Join →',crewLater:'Not now',crewDone:'Joined {n}',club:'Interact Club',school:'Orkhon Khasu School · Ulaanbaatar',kicker:'Service Above Self.',
  pwT:'Change password',pwS:'Choose a new password for your account.',pwForcedT:'Choose a new password',pwForcedS:'An admin gave you a temporary password. Pick your own to continue.',
   pwTemp:'Temporary password',pwCur:'Current password',pwNew:'New password',pwRule:'At least 8 characters, different from the current one.',pwSave:'Save new password',pwDone:'Password changed',cancel:'Cancel',logout:'Log out',
   hA:'Small hands.',hB:'Big',hC:'change.',join:'Join the club',joinHero:'Join in 30 seconds →',seeProj:'See our projects',
@@ -1637,7 +1694,7 @@ const I18N={
   doLogin:'Log in',doRegister:'Create account',noAcct:'New to the club?',toReg:'Create an account',haveAcct:'Already a member?',toLogin:'Log in',
   mismatch:"Passwords don't match. Please enter the same password twice.",
   foot:'Interact is Rotary International’s service club for young people aged 12–18.'},
- mn:{club:'Интеракт клуб',school:'Орхон Хасу сургууль · Улаанбаатар',kicker:'Service Above Self — бусдын төлөө',
+ mn:{msFirstHi:'Анхны цаг батлагдлаа!',msFirstT:'Таны анхны цаг батлагдлаа.',msFirstLede:'Салбарын ахлагч шалгасан. Одоо таны гэрчилгээнд тооцогдоно.',msHours:'батлагдсан цаг',msLvHi:'Түвшин ахилаа!',msLvT:'Та {n}-р түвшинд хүрлээ.',msLvLede:'Таны түвшин: {l}. Үргэлжлүүлээрэй.',msGo:'Үргэлжлүүлэх',crewEy:'Дахиад нэг алхам',crewT:'Багаа сонго',crewS:'Салбарт нэгдэж чат, даалгавар, арга хэмжээнд нь оролцоорой. Дараа нь өөр салбарт нэмж нэгдэж болно.',crewJoin:'Нэгдэх →',crewLater:'Дараа',crewDone:'{n}-д нэгдлээ',club:'Интеракт клуб',school:'Орхон Хасу сургууль · Улаанбаатар',kicker:'Service Above Self — бусдын төлөө',
  pwT:'Нууц үг солих',pwS:'Бүртгэлдээ шинэ нууц үг сонгоно уу.',pwForcedT:'Шинэ нууц үг сонгоно уу',pwForcedS:'Админ танд түр нууц үг өгсөн. Үргэлжлүүлэхийн тулд өөрийнхөө нууц үгийг сонгоно уу.',
   pwTemp:'Түр нууц үг',pwCur:'Одоогийн нууц үг',pwNew:'Шинэ нууц үг',pwRule:'Хамгийн багадаа 8 тэмдэгт, одоогийнхоос өөр байх.',pwSave:'Шинэ нууц үг хадгалах',pwDone:'Нууц үг солигдлоо',cancel:'Болих',logout:'Гарах',
   hA:'Жижиг гар.',hB:'Том',hC:'өөрчлөлт.',join:'Клубт нэгдэх',joinHero:'30 секундэд нэгдэх →',seeProj:'Төслүүдийг харах',
@@ -2284,11 +2341,11 @@ function divisionsView(){return modBox('divs',d=>{
   const others=M.filter(m=>['member','lead','pres'].includes(m.role)&&!cur.members.some(x=>String(x.id)===m.id)).sort((a,b)=>a.name.localeCompare(b.name));
   return`<div class="sechead row between"><div><div class="eyebrow">${esc(d.term?d.term.label:'')}${archived?' · archived':''}</div><h2>Divisions</h2></div></div>
   <div class="divgrid">
-   <nav class="divlist" aria-label="Divisions">${list.map(x=>`<button class="divitem${x.key===cur.key?' on':''}" data-act="divsel" data-k="${x.key}"${x.key===cur.key?' aria-current="true"':''}>
+   <nav class="divlist" aria-label="Divisions">${list.map(x=>`<button class="divitem${x.key===cur.key?' on':''}" data-act="divsel" data-k="${x.key}" style="--sec:${SECC(x.key)}"${x.key===cur.key?' aria-current="true"':''}>
      <span><b>${esc(x.name)}</b><small>${x.members.length} member${x.members.length===1?'':'s'} · <span class="mono">${f1(x.hours)} h</span></small></span>
      ${x.mine?`<span class="chip">${x.mine==='lead'?'Lead':'Joined'}</span>`:''}${unreadBadge(x.key)}</button>`).join('')}</nav>
-   <section class="hub stack">
-    <div class="row between" style="align-items:flex-start"><div><h3 class="hubtitle">${esc(cur.name)}</h3>
+   <section class="hub stack" style="--sec:${SECC(cur.key)}">
+    <div class="row between hubhead" style="align-items:flex-start"><div><h3 class="hubtitle">${esc(cur.name)}</h3>
       <p class="muted small">${cur.leads.length?'Led by '+cur.leads.map(l=>esc(l.name)).join(' and '):'No Division Lead yet'} · ${cur.members.length} members · <span class="mono">${f1(cur.hours)} h</span> this term</p></div>
      ${cur.mine==='member'&&canJoin?`<button class="btn sm" data-act="divleave" data-k="${cur.key}">Leave</button>`:!cur.mine&&canJoin?`<button class="btn pri" data-act="divjoin" data-k="${cur.key}">Join ${esc(cur.name)}</button>`:''}</div>
     ${cur.mine||cur.canManage?chatPanel(cur):`<p class="note">Join ${esc(cur.name)} to read and post in its chat.</p>`}
