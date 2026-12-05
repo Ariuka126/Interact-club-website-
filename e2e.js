@@ -208,9 +208,13 @@ const noMock = (b, where) => ok(`no sample/mock text on screen (${where})`, !MOC
   guest.setField('confirm', 'Sunrise-2026'); await guest.submit();
   ok('matching passwords: the account is created (as a volunteer) and the app opens', T.users.length === usersBefore + 1 && T.users.at(-1).email === 'nara@x.com' && T.users.at(-1).role === 'volunteer' && guest.X.S.role === 'vol' && /Live data/.test(guest.text()), guest.text().slice(0, 200));
   ok('the confirm value is never sent to the server', guest.state.authCalls.length === 1 && JSON.stringify(Object.keys(guest.state.authCalls[0].body)) === JSON.stringify(['name', 'email', 'password']), guest.state.authCalls);
+  ok('a new account gets the "You\u2019re in" welcome with its name and the first-event button', /class="welcome"/.test(guest.app()) && /Hi, Nara!/.test(guest.app()) && /data-act="welcomego"/.test(guest.app()) && /Nara Newcomer/.test(guest.app()));
+  await guest.act('welcomego');
+  ok('..."Find my first event" closes it and opens the volunteer Events page', !/class="welcome"/.test(guest.app()) && guest.X.S.welcome === false && guest.X.S.tab.vol === 'events');
   const guest2 = await openAs(app, T, null);
   guest2.setField('email', 'nara@x.com'); guest2.setField('password', 'Sunrise-2026'); await guest2.submit();
   ok('login still works with just email and password', guest2.state.authCalls.length === 1 && guest2.state.authCalls[0].path === '/api/auth/login' && !('confirm' in guest2.state.authCalls[0].body) && guest2.X.DATA.ready);
+  ok('a normal login shows no welcome screen', !/class="welcome"/.test(guest2.app()));
 
   console.log(`\nend-to-end: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

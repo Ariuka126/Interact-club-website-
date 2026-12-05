@@ -88,11 +88,13 @@ tests             npm test  (runs all.js: every suite, including grants.js and v
   for anyone (Command Center, Roster), Sector Heads for members of their own sector (Approvals, Sectors). Grants count in totals, the
   leaderboard, certificates and the CSV report, and are audit-logged. A President revokes or restores a grant from Overrides → Recent
   decisions with a written reason; nothing is deleted.
-- **Look:** institutional and quiet, built on the club crest (`public/crest.webp`). Tokens are at the top of the
-  "Club theme" block in `public/index.html`: alabaster `#FAFAFA`, slate ink `#0F172A`, hairlines `#E2E8F0`, Rotary Royal
-  Blue `#17458F` for structure, Orkhon Crimson `#8B1E24` only for active state, Rotary Gold `#F7A81B` only for the main
-  action and verified marks. Plus Jakarta Sans headings (-0.02em), Inter text, JetBrains Mono for every counted number
-  (hours, ₮ amounts, certificate IDs). Matching dark mode.
+- **Look (theme v3, "youthful"):** warm cream `#FFF6E6`, deep navy `#14213D` (sidebar, phone bars, the hours block),
+  the crest's royal blue `#1F3FA8`, crimson `#C8323C` (passport) and gold `#F7A81B` (the main action, the open page).
+  Unbounded for headlines and big numbers, Manrope for text, Caveat for one hand-written accent per screen, JetBrains Mono
+  for codes and IDs; all carry full Cyrillic (Ө Ү). Pill buttons, colour blocks instead of outlined boxes, the endless knot
+  as the only ornament. Tokens are at the top of the "Club theme v3" block in `public/index.html`; matching dark mode.
+- **"You're in":** right after someone creates an account they get a full-screen welcome (their name on a member card,
+  level 1, what happens next) with *Find my first event*. It is shown once, never on later logins.
 - **Public page:** signed-out visitors see the club's report: live verified hours, active projects, funds raised (₮),
   members (`GET /api/public/summary`, aggregates only, no names), the four sectors, recent projects, the member login,
   and an EN / MN switch (remembered per browser). Mongolian copy is in `I18N.mn`.
@@ -113,9 +115,7 @@ They do not test a real browser camera, GPS chip or Supabase; try those once aft
 
 ## Look and feel
 
-Dark glass design system, all in the `<style>` block of `public/index.html`. The colours are CSS variables at the top of it
-(`--bg`, `--surface`, `--brand`/`--brand-2` for the blue to cyan actions, `--gold` for Rotary and admin highlights), so a re-theme
-is a change to that one block. Fonts are Inter and Plus Jakarta Sans (Google Fonts, with system fallbacks).
-The app is dark only; it does not switch with the device's light/dark setting.
-Text and button colours were checked against WCAG AA contrast (4.5:1). Animations switch off for people who ask their
-device for reduced motion, and blur effects switch off under reduced transparency.
+All styling is in the `<style>` block of `public/index.html`. The last layer, "Club theme v3", holds the current tokens and
+components; the older layers under it are kept because some tests read them. The design was drawn first on a design canvas
+("Interact Club – Youthful Redesign"). Body text meets WCAG AA contrast in light and dark, and the welcome animation stops
+for people who ask their device for reduced motion.

@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><link rel="icon" type="image/png" href="/favicon.png"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F5F0"><meta name="theme-color" content="#191A1E"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:transparent;color:#F2F4F8}html{background:#F5F5FA}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><link rel="icon" type="image/png" href="/favicon.png"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#14213D"><meta name="theme-color" content="#191A1E"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:transparent;color:#F2F4F8}html{background:#F5F5FA}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Interact Club · Orkhon Khasu School</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* =====================================================================
    Interact Club Hub: dark glass design system
@@ -756,6 +756,309 @@ td.n,th.n,.ledger td.num{text-align:right}
   .qrimg{border-color:transparent}
 }
 @media print{.cert::before{border-color:#005DAA}}@media print{.cert::before{border-color:#005DAA}}
+
+/* =====================================================================
+   Club theme v3: "youthful". Warm cream, deep navy, the crest's blue, crimson and gold.
+   Type: Unbounded display (huge, tight), Manrope text, Caveat for a hand-set accent,
+   JetBrains Mono kept for codes and IDs. All three text faces carry full Cyrillic (Ө ө Ү ү).
+   Rules: colour blocks instead of outlined boxes, pill buttons, numbers set big,
+   the endless knot as the only ornament. Design canvas: "Interact Club – Youthful Redesign".
+   ===================================================================== */
+:root{
+  --bg:#FFF6E6; --bg-2:#F6EAD2; --surface:#FFFDF8; --surface2:#F4E8D0; --surface-solid:#FFFDF8;
+  --ink:#14213D; --muted:#46506A; --faint:#646C80; --line:#EADCC2; --line-2:#D9C7A4;
+  --navy:#14213D; --navy-2:#1C2B4D; --cream:#FFF6E6;
+  --brand:#1F3FA8; --brand-hover:#17318A; --brand-soft:#E2E7FA; --brand-2:#1F3FA8; --link:#1F3FA8;
+  --crimson:#C8323C; --crimson-soft:#FBE2DF;
+  --gold:#F7A81B; --gold-2:#F7A81B; --gold-soft:#FDEBC2; --gold-ink:#6B4300;
+  --good:#16794A; --good-soft:#DFF2E6; --warn:#8F5300; --warn-soft:#FCEBCB; --bad:#B4232C; --bad-soft:#FBE2DF;
+  --r:28px; --r-sm:14px; --lift:none;
+  --f-display:'Unbounded','Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-body:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-hand:'Caveat','Comic Sans MS',cursive;
+}
+body{font-size:15px;line-height:1.55;font-weight:500}
+::selection{background:rgba(247,168,27,.35);color:var(--ink)}
+h1,h2{font-family:var(--f-display);font-weight:800;letter-spacing:-.035em;line-height:1}
+h2{font-size:clamp(26px,3.2vw,36px)}
+h3,h4{font-family:var(--f-body);font-weight:800;letter-spacing:-.01em} h3{font-size:17px} h4{font-size:15px}
+.eyebrow{font-family:var(--f-display);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--crimson)}
+.hand{font-family:var(--f-hand);font-weight:700;letter-spacing:0}
+
+/* ---- shell: a navy sidebar, the open page as a gold pill ---- */
+.top.side{background:var(--navy);color:var(--cream);border-right:0;padding:24px 14px 16px}
+.brand b{color:var(--cream);font-family:var(--f-display);font-weight:800;font-size:14px;letter-spacing:-.01em}
+.brand small{color:#A9B3CC}
+.brand .live{background:#4ADE80}
+.mark{background:var(--cream);padding:2px;width:38px;height:38px}
+.navhead{color:#8D98B6;font-family:var(--f-display);font-size:10px;font-weight:700;letter-spacing:.14em}
+.side .tabs button{color:#D3D9E8;font-weight:700;font-size:14px;padding:9px 14px;border-radius:999px}
+.side .tabs button:hover{background:rgba(255,246,230,.08);color:#fff}
+.side .tabs button[aria-selected="true"]{background:var(--gold);color:var(--navy);font-weight:800}
+.dot{background:var(--crimson);color:#fff;font:700 10.5px/1 var(--f-body)}
+.side .tabs button[aria-selected="true"] .dot{background:var(--navy);color:var(--gold)}
+.acctbtn{color:var(--cream);border-radius:999px}
+.acctbtn:hover,.acctbtn[aria-expanded="true"]{background:rgba(255,246,230,.08)}
+.acctbtn .who small{color:#A9B3CC}
+.avatar{background:var(--gold);color:var(--navy);font:800 11px/1 var(--f-display);letter-spacing:-.04em}
+.menu{color:var(--ink);border:0;border-radius:20px;box-shadow:0 18px 40px rgba(20,33,61,.28)}
+.menuitem{border-radius:12px;font-weight:600}
+.menuhead b{font-family:var(--f-display);font-weight:800}
+.termsel select{background:var(--navy-2);color:var(--cream);border-color:#33426A}
+.qbadge{background:var(--gold);color:var(--navy);font-weight:800}
+
+/* ---- layout and surfaces: cream panels, no outlines ---- */
+.wrap{max-width:1120px;padding:40px 48px 110px;gap:30px}
+@media(max-width:760px){.wrap{padding:22px 16px 120px}}
+.sechead h2,#view>div>h2{font-size:clamp(30px,4vw,46px)}
+.card{background:var(--surface);border-radius:var(--r);padding:26px}
+.card .card{background:var(--bg);border-radius:20px}
+.flat{border-bottom:1px solid var(--line)}
+
+/* ---- buttons: pills. navy = primary, gold = the one big action ---- */
+.btn,button.btn{border:0;border-radius:999px;background:var(--surface2);color:var(--ink);padding:10px 18px;font-weight:800;font-size:13.5px;font-family:var(--f-body)}
+.btn:hover{background:#EBDDBF;color:var(--ink)}
+.btn.pri{background:var(--navy);color:var(--cream)}
+.btn.pri:hover{background:#22345C;color:#fff}
+.btn.gold{background:var(--gold);color:var(--navy)}
+.btn.gold:hover{background:#FFB938;color:var(--navy)}
+.btn.sm{border-radius:999px;padding:7px 13px;font-size:12.5px}
+.btn.bad{background:var(--crimson-soft);color:var(--bad)} .btn.bad:hover{background:#F7CCC7;color:var(--bad)}
+.btn[aria-pressed="true"]{background:var(--navy);color:var(--gold)}
+.btn.big{padding:17px 30px;font-size:16px;font-family:var(--f-display);font-weight:800}
+
+/* ---- pills, filters, forms ---- */
+.pill,.chip{font-weight:700;font-size:12px;padding:3px 10px}
+.pill{background:var(--brand-soft);color:var(--brand)}
+.chip{background:var(--surface2);color:var(--muted)}
+.filters{gap:8px;border-bottom:0}
+.filters button,.filters button:hover{border-radius:999px;padding:8px 14px;margin:0;font-weight:700;background:var(--surface2);color:var(--muted)}
+.filters button[aria-pressed="true"]{background:var(--navy);color:var(--cream);box-shadow:none}
+.seg{border:0;background:var(--surface2);border-radius:999px;padding:3px}
+.seg button{border-radius:999px}
+input[type=text],input[type=number],input[type=search],input[type=email],input[type=password],input[type=date],select,textarea{border:2px solid var(--line-2);border-radius:14px;background:var(--surface);padding:11px 14px;font-size:15px;font-weight:500}
+input:hover,select:hover,textarea:hover{border-color:#C7B08A}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(31,63,168,.16)}
+input::placeholder,textarea::placeholder{color:#8B8F9C}
+label{color:var(--muted);font-weight:700;font-size:13px}
+.bar{height:10px;border-radius:5px} .bar>i,.bar.gold>i,.bar.good>i{border-radius:5px}
+
+/* ---- tables, figures ---- */
+th{background:transparent;color:var(--faint);font-family:var(--f-display);font-size:10px;font-weight:700;letter-spacing:.12em}
+tbody tr:hover{background:var(--bg)}
+.statstrip{border-top:0;border-bottom:0;gap:10px}
+.tile,.statstrip .tile,.statstrip .tile:hover{background:var(--surface);border:0!important;border-radius:24px;padding:18px 20px!important}
+.statstrip .tile:first-child{padding-left:20px}
+.tile b,.statstrip .tile b{font-family:var(--f-display);font-weight:800;font-size:34px;letter-spacing:-.04em}
+.tile span{font-weight:700;padding-right:22px}
+.statstrip .tile:nth-child(1){background:var(--navy)} .statstrip .tile:nth-child(1) b{color:var(--gold)} .statstrip .tile:nth-child(1) span{color:#C9D0E2}
+.statstrip .tile:nth-child(1) .tip{background:rgba(255,255,255,.14);color:#fff}
+.tilebtn:hover{background:rgba(247,168,27,.12);border-radius:24px}
+.evlist{border:0;border-radius:var(--r)}
+.kv>div{border-left:2px solid var(--line)}
+.note{border-left:3px solid var(--crimson)}
+
+/* ---- member home: a navy block with the hours set huge ---- */
+.yhero{position:relative;overflow:hidden;background:var(--navy);color:var(--cream);border:0;border-radius:32px;padding:30px 32px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 28px;align-items:end}
+.yhero h2,.yhero b,.yhero p{color:var(--cream)}
+.yhero .knot{position:absolute;right:-90px;top:-110px;width:360px;height:360px;opacity:.14;pointer-events:none}
+.yhero .hi{font-family:var(--f-hand);font-weight:700;font-size:30px;color:var(--gold);transform:rotate(-3deg);transform-origin:left;display:inline-block;line-height:1}
+.yhero h2{font-size:clamp(28px,3.6vw,40px);margin-top:4px}
+.bignum{display:flex;align-items:flex-end;gap:12px;margin-top:18px}
+.bignum b{font-family:var(--f-display);font-weight:900;font-size:clamp(84px,11vw,132px);line-height:.82;letter-spacing:-.06em;color:var(--cream)}
+.bignum span{display:flex;flex-direction:column-reverse;padding-bottom:8px;font-weight:700;font-size:15px;color:#C9D0E2;line-height:1.3}
+.bignum span strong{display:block;font-family:var(--f-display);font-weight:800;font-size:18px;color:var(--cream)}
+.yhero .lvline{font-size:15px;color:#D9DEEB;margin-top:16px;position:relative}
+.yhero .lvline b{color:var(--gold)}
+.yhero .levels{border:0;gap:6px;border-radius:0;background:transparent;margin-top:12px}
+.yhero .levels div{border:0!important;border-radius:999px;background:rgba(255,246,230,.1);color:#C9D0E2;padding:8px 10px;font-size:12px}
+.yhero .levels div b{color:var(--cream)}
+.yhero .levels div.done{background:rgba(247,168,27,.28);color:var(--cream)}
+.yhero .levels div.on{background:var(--gold);color:var(--navy)} .yhero .levels div.on b{color:var(--navy)}
+.yhero .btn{background:var(--gold);color:var(--navy);position:relative}
+.yhero .heroact{position:relative;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.yhero .pill.warn{background:rgba(247,168,27,.2);color:var(--gold)}
+@media(max-width:760px){.yhero{grid-template-columns:1fr;padding:24px 22px;border-radius:28px}.yhero .heroact{align-items:flex-start}}
+.badge .ic{border:0;background:var(--surface2);font-family:var(--f-display);font-weight:800}
+.badge.on .ic{background:var(--gold);color:var(--navy)}
+.pie{width:96px;height:96px}
+
+/* ---- passport: a crimson identity block ---- */
+.pid{position:relative;overflow:hidden;background:var(--crimson);color:var(--cream);border-radius:32px;padding:30px 32px;align-items:flex-end}
+.pid h2{color:var(--cream);font-size:clamp(32px,4.4vw,52px)}
+.pid .eyebrow{color:#FFD9A0}
+.pid p.muted{color:#FFE0DC}
+.pid>*{position:relative}.pid .laurel{position:absolute}.pid .initials.huge{background:var(--gold);color:var(--navy);width:84px;height:84px;font:900 26px/1 var(--f-display)}
+.pid .btn{background:var(--cream);color:var(--navy)} .pid .btn.gold{background:var(--gold)}
+.pid .laurel{position:absolute;right:-30px;bottom:-60px;width:260px;height:260px;opacity:.18;pointer-events:none}
+.tierbox{border-radius:var(--r)}
+.tiernow{font-size:16px} .tiernow b{font-family:var(--f-display);font-weight:800}
+.tiers{gap:6px}
+.tier{height:40px;border-radius:999px;background:var(--surface2)}
+.tier span{font:800 12px/1 var(--f-display)}
+.tier.done{background:var(--navy)} .tier.done span{color:var(--gold)}
+.tier.on{background:var(--gold-soft)} .tier.on span{color:var(--navy)}
+@media(max-width:760px){.pid{padding:24px 22px;border-radius:28px}}
+
+/* ---- events and divisions: colour identity per sector ---- */
+.ev h3{font-family:var(--f-display);font-weight:800;font-size:19px;letter-spacing:-.02em;line-height:1.15}
+.divitem{border-radius:18px;font-weight:700}
+.divitem.on{background:var(--navy);color:var(--cream)} .divitem.on b{color:var(--gold)} .divitem.on small{color:#C9D0E2}
+.hub{border-radius:var(--r)}
+.hubtitle{font-size:clamp(26px,3vw,34px)}
+.msg.me .initials{background:var(--navy);color:var(--gold)}
+.initials{background:var(--gold-soft);color:var(--navy);font-weight:800}
+.pins,.msg.pinned{background:var(--gold-soft)}
+.newbelow{background:var(--navy)}
+
+/* ---- empty, dialogs, toasts ---- */
+.empty{border:0;background:var(--surface2);border-radius:24px;padding:26px}
+.empty b{font-family:var(--f-display);font-weight:800;font-size:16px}
+.card .empty{background:transparent}
+.empty.err{background:var(--bad-soft)}
+.sheet{border:0;border-radius:28px 28px 0 0}
+@media(min-width:640px){.sheet{border-radius:28px}}
+@media(min-width:760px){.sheet.drawer{border-radius:28px 0 0 28px}}
+.scrim{background:rgba(20,33,61,.55)}
+.toast{background:var(--navy);color:var(--cream);border-left:0;border-radius:999px;padding-left:20px;padding-right:20px;font-weight:700}
+.qrimg{border:0;border-radius:24px}
+.badgebar i{background:var(--gold)}
+.scanbox{background:var(--navy);border-radius:20px}
+.tick{background:var(--gold-soft)} .tick::after{border-color:var(--navy)}
+.archivebar{border-radius:999px;font-weight:700}
+
+/* ---- phones: navy top strip and a floating navy bottom bar with a raised gold Scan ---- */
+@media(max-width:760px){
+  .top.side{background:var(--navy);border-bottom:0;padding:10px 14px}
+  .pagesbtn{color:#D3D9E8}
+  .bottombar{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:6px 8px;border-radius:32px;background:var(--navy);border-top:0;box-shadow:0 14px 30px rgba(20,33,61,.3)}
+  .bb{color:#A9B3CC;font-weight:700}
+  .bb.on{color:var(--gold)}
+  .bb.scan svg{width:58px;height:58px;padding:15px;margin-top:-30px;background:var(--gold);stroke:var(--navy);stroke-width:2.4;border:5px solid var(--bg);box-shadow:none;box-sizing:border-box}
+  .bb.scan span{color:var(--gold);font-weight:800}
+  .toastbox{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+}
+
+/* ---- public page: big type, colour bands, the knot ---- */
+.pubbar{background:rgba(255,246,230,.92);border-bottom:0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.pubbar .pubin{min-height:72px}
+.lockup b{font-family:var(--f-display);font-weight:800}
+.pubin{max-width:1240px}
+.pubnav{display:flex;align-items:center;gap:10px}
+.langsw{border:0;border-radius:999px;background:var(--surface2);padding:3px}
+.langsw button{border-radius:999px;font:800 12px/1 var(--f-body);padding:8px 11px}
+.langsw button[aria-pressed="true"]{background:var(--navy);color:var(--cream)}
+.phero{position:relative;grid-template-columns:minmax(0,7fr) minmax(320px,5fr);gap:48px;padding:56px 0 72px;align-items:center}
+.pub{overflow-x:clip}
+.phero .heroknot{position:absolute;right:-120px;top:-70px;width:600px;height:600px;opacity:.45;pointer-events:none;z-index:0}
+.phero>*{position:relative;z-index:1}
+.kicker{font-family:var(--f-hand);font-size:clamp(28px,3vw,38px);font-weight:700;letter-spacing:0;text-transform:none;color:var(--crimson);transform:rotate(-3deg);transform-origin:left;display:inline-block}
+.kicker::before{display:none}
+.phero h1{font-size:clamp(54px,8.6vw,124px);line-height:.88;font-weight:900;letter-spacing:-.05em;margin:14px 0 0}
+.phero h1 span{display:inline;color:inherit}
+.phero h1 .c1{color:var(--brand)} .phero h1 .c2{color:var(--crimson)}
+.pub[lang="mn"] .phero h1{font-size:clamp(46px,7vw,100px)}
+.lede{font-size:18px;line-height:1.55;color:var(--muted);max-width:52ch;margin-top:22px}
+.herocta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.herocta .btn{text-decoration:none}
+.btn.line{background:transparent;box-shadow:inset 0 0 0 2px var(--ink)} .btn.line:hover{background:var(--surface2)}
+.loginpanel{border:0;border-radius:32px;padding:30px;background:var(--surface);box-shadow:0 24px 60px rgba(20,33,61,.14);top:96px}
+.loginpanel h2{font-size:24px}
+.loginpanel .btn{padding:14px 18px;font-size:15px}
+.loginpanel .switch button{font-weight:800}
+.pband{background:var(--navy);color:var(--cream)}
+.pband .pubin{padding-top:44px;padding-bottom:40px}
+.figs{margin:0;border-top:0;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:24px}
+.figs div,.figs div+div{padding:0;border-left:0}
+.figs dt{color:#B4BDD4;font-weight:700;font-size:14px;order:2}
+.figs div{display:flex;flex-direction:column;gap:6px}
+.figs dd{margin:0;font:900 clamp(34px,4.6vw,64px)/1 var(--f-display);letter-spacing:-.05em;color:var(--cream);order:1}
+.figs div:first-child dd{color:var(--gold)}
+.figs dd.wait{color:#3A4A72}
+.pband .fine{color:#8D98B6;margin-top:18px}
+.psec{border-top:0;padding:72px 0 24px;grid-template-columns:minmax(0,1fr);gap:28px}
+.psec h2{font-size:clamp(36px,5vw,64px);letter-spacing:-.045em}
+.psec .aside p{max-width:60ch;font-size:16px}
+.sectors{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.sectors li{border:0;border-radius:30px;padding:26px;min-height:200px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;background:var(--crimson);color:var(--cream)}
+.sectors li:nth-child(2){background:var(--brand)} .sectors li:nth-child(3){background:var(--gold);color:var(--navy)} .sectors li:nth-child(4){background:var(--navy)}
+.sectors .no{font:800 13px/1 var(--f-display);color:inherit;opacity:.8;margin-bottom:auto;padding-bottom:28px}
+.sectors b{font-family:var(--f-display);font-weight:800;font-size:22px;letter-spacing:-.02em;line-height:1.1}
+.sectors .h{font:800 13px/1 var(--f-body);color:inherit;opacity:.85}
+.sectors p{color:inherit;opacity:.9;font-size:14.5px;line-height:1.45}
+.steps3{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.steps3 li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 20px;padding:24px 0;border-top:2px solid var(--ink)}
+.steps3 li:last-child{border-bottom:2px solid var(--ink)}
+.steps3 .n{grid-row:1/3;font:900 44px/1 var(--f-display);color:var(--crimson)}
+.steps3 li:nth-child(2) .n{color:var(--brand)} .steps3 li:nth-child(3) .n{color:#B87500}
+.steps3 b{font-family:var(--f-display);font-weight:800;font-size:21px;letter-spacing:-.02em}
+.steps3 p{color:var(--muted);font-size:16px}
+.pcta{background:var(--gold);margin-top:72px}
+.pcta .pubin{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between;padding-top:64px;padding-bottom:64px}
+.pcta h2{font-size:clamp(40px,6vw,84px);line-height:.92;letter-spacing:-.05em;color:var(--navy);margin:0}
+.pcta .btn{background:var(--navy);color:var(--gold)}
+.pfoot{border-top:0;margin-top:0}
+@media(max-width:900px){.phero{grid-template-columns:minmax(0,1fr);padding:32px 0 48px}.loginpanel{position:static}.phero .heroknot{width:420px;height:420px;right:-160px;top:-60px;opacity:.5}.figs{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:560px){.pubnav>.btn{display:none}.phero .heroknot{width:340px;height:340px;right:-150px;top:-30px;opacity:.22}.card{padding:20px}.figs div:nth-child(n+3){margin-top:0}.psec{padding-top:52px}.steps3 li{grid-template-columns:52px minmax(0,1fr)}.steps3 .n{font-size:34px}}
+
+/* ---- "You're in": the moment after an account is created ---- */
+.welcome{position:fixed;inset:0;z-index:60;background:var(--navy);color:var(--cream);overflow:auto;display:flex;justify-content:center}
+.welcome .wknot{position:fixed;width:min(150vw,900px);height:min(150vw,900px);left:50%;top:-18%;margin-left:max(-75vw,-450px);opacity:.14;animation:wspin 80s linear infinite;pointer-events:none}
+.welcome .conf{position:fixed;inset:0;pointer-events:none}
+.welcome .conf i{position:absolute;display:block;animation:wfall 3.4s ease-in-out infinite alternate}
+.welin{position:relative;width:100%;max-width:460px;padding:max(40px,env(safe-area-inset-top,0px)) 24px 36px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
+.welhi{font-family:var(--f-hand);font-weight:700;font-size:36px;color:var(--gold);transform:rotate(-4deg);transform-origin:left;display:inline-block;margin-top:24px}
+.welcome h1{font-family:var(--f-display);font-weight:900;font-size:clamp(72px,22vw,104px);line-height:.88;letter-spacing:-.05em;color:var(--cream);margin:0;animation:wpop .9s cubic-bezier(.2,.9,.3,1.3) both;transform-origin:left bottom}
+.wellede{font-size:17px;line-height:1.5;color:#D6DCEB;margin-top:14px}
+.welcard{margin:26px 0 8px;background:var(--cream);color:var(--navy);border-radius:28px;padding:22px;transform:rotate(-2deg);display:flex;flex-direction:column;gap:12px;animation:wrise .7s .35s ease-out both}
+.welcard .row1,.welcard .row2{display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:13px}
+.welcard .row1 span{font:800 11px/1 var(--f-display);letter-spacing:.12em;text-transform:uppercase}
+.welcard .row1 span:first-child{color:var(--crimson)}
+.welcard .wname{font-family:var(--f-display);font-weight:900;font-size:30px;line-height:1.05;letter-spacing:-.03em;overflow-wrap:anywhere}
+.welcard .track{display:grid;grid-template-columns:10fr 15fr 25fr 20fr;gap:6px}
+.welcard .track i{height:10px;border-radius:5px;background:#E8DBC0}
+.welcard .track i:first-child{background:linear-gradient(90deg,var(--gold) 8%,#E8DBC0 8%)}
+.welcard .row2 span:last-child{color:#5A6170}
+.welnext{font-size:14.5px;line-height:1.5;color:#B9C2D8;margin-top:12px}
+.welgo{margin-top:18px;width:100%;padding:19px;font:800 17px/1 var(--f-display)!important}
+@keyframes wspin{to{transform:rotate(360deg)}}
+@keyframes wpop{0%{transform:scale(.4) rotate(-8deg);opacity:0}70%{transform:scale(1.06) rotate(2deg);opacity:1}100%{transform:none}}
+@keyframes wfall{0%{transform:translateY(-50px) rotate(0)}100%{transform:translateY(50px) rotate(170deg)}}
+@keyframes wrise{from{transform:translateY(24px) rotate(-2deg);opacity:0}to{transform:rotate(-2deg);opacity:1}}
+@media(prefers-reduced-motion:reduce){.welcome .wknot,.welcome .conf i,.welcome h1,.welcard{animation:none}}
+
+/* ---- dark: deep navy night, same blocks ---- */
+@media(prefers-color-scheme:dark){
+  :root{--bg:#0B1222;--bg-2:#111A30;--surface:#141F3A;--surface2:#1B2848;--surface-solid:#141F3A;
+    --ink:#FFF6E6;--muted:#C3CADD;--faint:#98A2BE;--line:#23305A;--line-2:#33447A;--navy:#060B17;--navy-2:#101A33;
+    --brand:#9DB2FF;--brand-hover:#B8C7FF;--brand-soft:#1D2B5E;--link:#AFC0FF;--crimson:#FF8085;--crimson-soft:#3A1C24;
+    --gold-soft:#3A2A0C;--gold-ink:#FFCF6E;--good:#6FD39A;--good-soft:#123222;--warn:#F5C064;--warn-soft:#352610;--bad:#FF9A9A;--bad-soft:#3A1C24}
+  .btn:hover{background:#26355D;color:var(--ink)}
+  .btn.pri{background:var(--gold);color:#14213D} .btn.pri:hover{background:#FFB938;color:#14213D}
+  .btn.gold{color:#14213D}
+  .btn[aria-pressed="true"]{background:var(--gold);color:#14213D}
+  .filters button[aria-pressed="true"]{background:var(--gold);color:#14213D}
+  .avatar{background:var(--gold)}
+  .side .tabs button[aria-selected="true"] .dot{background:#14213D}
+  .yhero,.pband,.welcome{background:#060B17}
+  .yhero .btn{color:#14213D}
+  .pid{background:#7E1B24}
+  .pid .btn{background:var(--cream);color:#14213D}
+  .tier.done{background:#2A3C70}
+  .sectors li:nth-child(4){background:#1B2848}
+  .sectors li:nth-child(3),.pcta .btn{color:#14213D}
+  .pcta h2{color:#14213D}
+  .pcta .btn{background:#14213D;color:var(--gold)}
+  .loginpanel{box-shadow:none}
+  .pubbar{background:rgba(11,18,34,.9)}
+  .langsw button[aria-pressed="true"]{background:var(--gold);color:#14213D}
+  .toast{background:var(--cream);color:#14213D}
+  .welcard{background:var(--cream);color:#14213D}
+  .statstrip .tile:nth-child(1){background:#060B17}
+  .empty.loading,.skel{background:linear-gradient(90deg,#1B2848 25%,#23325A 37%,#1B2848 63%);background-size:240% 100%}
+  @media(max-width:760px){.top.side{background:#060B17}.bottombar{background:#060B17}.bb.scan svg{background:var(--gold);border-color:var(--bg)}}
+  .steps3 li{border-color:var(--line-2)}
+}
 </style>
 
 <div id="app"></div>
@@ -897,10 +1200,27 @@ function tabsFor(r){
   return t}
 const ROLES=[['pres','President'],['lead','Sector Head'],['member','Member'],['vol','Volunteer']];
 
+/* "You're in": shown once, straight after an account is created (not on later logins) */
+const CONF=[[6,14,14,14,'#F7A81B',3,0],[84,10,18,18,'#C8323C',50,.6],[68,24,26,8,'#6FA8FF',4,1.2],[16,30,10,22,'#FFF6E6',5,.3],[90,36,12,12,'#F7A81B',2,1.6],[40,8,8,8,'#FFF6E6',50,.9],[28,52,16,6,'#C8323C',3,2]];
+function welcomeHtml(){if(!S.welcome||!S.user)return'';
+  const first=esc(String(S.user.name||'').trim().split(/\s+/)[0]||'');
+  return`<div class="welcome" role="dialog" aria-modal="true" aria-labelledby="welT"><svg class="wknot" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linejoin="round" stroke-width="10"><rect x="62" y="62" width="76" height="76" rx="6" transform="rotate(45 100 100)" stroke="var(--gold)"/><circle cx="100" cy="36" r="20" stroke="var(--crimson)"/><circle cx="164" cy="100" r="20" stroke="var(--brand)"/><circle cx="100" cy="164" r="20" stroke="var(--crimson)"/><circle cx="36" cy="100" r="20" stroke="var(--brand)"/><path d="M74 74L126 126M126 74L74 126" stroke="var(--gold)" stroke-width="8"/><circle cx="100" cy="100" r="96" stroke="var(--line-2)" stroke-width="2"/></g></svg>
+   <div class="conf" aria-hidden="true">${CONF.map(([x,y,w,h,c,r,d])=>`<i style="left:${x}%;top:${y}%;width:${w}px;height:${h}px;background:${c};border-radius:${r}px;animation-delay:${d}s"></i>`).join('')}</div>
+   <div class="welin">
+    <span class="welhi">${tr('welHi').replace('{n}',first)}</span>
+    <h1 id="welT">${tr('welT')}</h1>
+    <p class="wellede">${tr('welLede')}</p>
+    <div class="welcard"><div class="row1"><span>${tr('welCard')}</span><span>${esc(DATA.term?DATA.term.label:String(new Date().getFullYear()))}</span></div>
+     <b class="wname">${esc(S.user.name||'')}</b>
+     <div class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+     <div class="row2"><span>${tr('welLv')}</span><span>${tr('welTo')}</span></div></div>
+    <p class="welnext">${tr('welNext')}</p>
+    <button class="btn gold welgo" data-act="welcomego">${tr('welGo')}</button>
+   </div></div>`}
 function render(){
   if(!S.user)return;
   if(!DATA.ready){$('#app').innerHTML=DATA.err?`<div class="authwrap"><div class="card stack authcard"><p class="err">${esc(DATA.err)}</p><button class="btn pri" data-act="retry">Try again</button></div></div>`:`<div class="shell boot" role="status" aria-live="polite"><aside class="bootside"><i class="skel" style="height:34px;width:70%"></i><i class="skel"></i><i class="skel"></i><i class="skel"></i></aside>
-   <div class="wrap"><i class="skel" style="height:28px;width:40%;min-height:0"></i><p class="muted boot-msg" id="bootMsg">Loading your club data...</p><div class="grid g3"><i class="skel"></i><i class="skel"></i><i class="skel"></i></div><div class="grid"><i class="skel tall"></i><i class="skel tall"></i></div></div></div>`;
+   <div class="wrap"><i class="skel" style="height:28px;width:40%;min-height:0"></i><p class="muted boot-msg" id="bootMsg">Loading your club data...</p><div class="grid g3"><i class="skel"></i><i class="skel"></i><i class="skel"></i></div><div class="grid"><i class="skel tall"></i><i class="skel tall"></i></div></div></div>${welcomeHtml()}`;
    clearTimeout(render.slow);render.slow=setTimeout(()=>{const m=$('#bootMsg');if(m&&!DATA.ready)m.textContent='Waking up the server. The first visit after a quiet spell can take about 30 seconds.'},4000);return}
   const r=S.role,tabs=tabsFor(r),tab=tabs.some(x=>x[0]===S.tab[r])?S.tab[r]:tabs[0][0];S.tab[r]=tab;
   maybeStats();maybeCert();maybeExport();maybeMod();
@@ -930,7 +1250,7 @@ function render(){
     ${archivedView()?`<div class="archivebar" role="status">Viewing <b>${esc(DATA.viewTerm.label)}</b> · archived, read-only totals <button class="btn sm" data-act="termnow">Back to ${esc(DATA.term.label)}</button></div>`:''}
     <div id="view" class="stack" style="gap:16px">${VIEW[r][tab]()}</div>
   </main></div>
-  ${bottomBar(r,tabs,tab,cnt)}`;
+  ${bottomBar(r,tabs,tab,cnt)}${welcomeHtml()}`;
   if(S.chatWant&&tab==='div')ensureChat(S.chatWant);else if(CHAT.key)stopChat();
   paintQueue();if(!render.synced){render.synced=true;setTimeout(syncQueue,1500)}
   afterRender();
@@ -996,12 +1316,14 @@ VIEW.member.home=()=>{
   const next=lv<3?LVMIN[lv+1]-H.t:0;
   const tot=H.i+H.o||1,pi=H.i/tot*100;
   const my=[...L.filter(l=>l.mid===ME),...GR].sort((a,b)=>b.ts-a.ts).slice(0,6);
-  return`<section class="card hero">
-    <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--surface2)" stroke-width="10"/><circle cx="60" cy="60" r="54" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg>
-      <div class="c"><b class="mono">${f1(H.t)}</b><span class="small muted">of ${goal} h goal</span></div></div>
-    <div class="stack"><div class="row between" style="align-items:flex-start"><div><div class="eyebrow">Welcome back</div><h2>${esc(m.name)}</h2></div>${grantsOn()?'<button class="btn sm" data-act="myqr">Show My Check-In QR</button>':''}</div>
-      <p>Level ${lv+1}: <b>${LV[lv]}</b>. ${lv<3?`<b class="mono">${f1(next)} h</b> to reach ${LV[lv+1]}.`:'You are at the top level.'}${H.pen?` <span class="pill warn">${f1(H.pen)} h awaiting approval</span>`:''}</p>
-      <div class="levels">${LV.map((n,i)=>`<div class="${i<lv?'done':i===lv?'on':''}"><b>L${i+1}</b>${LVMIN[i]}${i<3?'–'+LVMIN[i+1]:'+'} h</div>`).join('')}</div></div></section>
+  const first=String(m.name||'').trim().split(/\s+/)[0]||'';
+  return`<section class="card hero yhero">
+    <svg class="knot" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linejoin="round" stroke-width="10"><rect x="62" y="62" width="76" height="76" rx="6" transform="rotate(45 100 100)" stroke="var(--gold)"/><circle cx="100" cy="36" r="20" stroke="var(--crimson)"/><circle cx="164" cy="100" r="20" stroke="var(--brand)"/><circle cx="100" cy="164" r="20" stroke="var(--crimson)"/><circle cx="36" cy="100" r="20" stroke="var(--brand)"/><path d="M74 74L126 126M126 74L74 126" stroke="var(--gold)" stroke-width="8"/><circle cx="100" cy="100" r="96" stroke="var(--line-2)" stroke-width="2"/></g></svg>
+    <div style="position:relative;min-width:0"><span class="hi">Hey, ${esc(first)}</span><div class="eyebrow sr-only">Welcome back</div><h2>${esc(m.name)}</h2>
+      <div class="bignum"><b class="mono">${f1(H.t)}</b><span>of ${goal} h goal <strong aria-hidden="true">hours</strong></span></div>
+      <p class="lvline">Level ${lv+1}: <b>${LV[lv]}</b>. ${lv<3?`<b class="mono">${f1(next)} h</b> to reach ${LV[lv+1]}.`:'You are at the top level.'}${H.pen?` <span class="pill warn">${f1(H.pen)} h awaiting approval</span>`:''}</p>
+      <div class="levels">${LV.map((n,i)=>`<div class="${i<lv?'done':i===lv?'on':''}"><b>L${i+1}</b> ${LVMIN[i]}${i<3?'–'+LVMIN[i+1]:'+'} h</div>`).join('')}</div></div>
+    <div class="heroact">${grantsOn()?'<button class="btn" data-act="myqr">Show My Check-In QR</button>':''}</div></section>
   <div class="grid">
     <section class="card stack"><h3>Where your hours came from</h3><div class="row">
       <svg class="pie" viewBox="0 0 42 42" role="img" aria-label="${f1(H.i)} hours in school, ${f1(H.o)} hours out of school"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--gold)" stroke-width="7"/><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--brand)" stroke-width="7" stroke-dasharray="${H.t?pi:0} ${H.t?100-pi:100}" transform="rotate(-90 21 21)"/></svg>
@@ -1189,12 +1511,13 @@ function waiverModal(id){const e=EV(id);S.pend=id;modal(`<div class="row between
 const A={
  async logout(){try{await api('/api/auth/logout','POST')}catch(e){}
   closeModal();S.user=null;M=[];E=[];L=[];ME='';DATA.ready=false;CERT.map={};EXPORT.key='';MOD.d={};MOD.err={};MOD.got={};MOD.url={};LIVE.stats=null;authView('login')},
- authswitch(d){authView(d.m)},
+ authswitch(d){authView(d.m);const f=$('#authForm');if(d.m==='register'&&f&&f.scrollIntoView){f.scrollIntoView({behavior:'smooth',block:'center'});const n=f.querySelector&&f.querySelector('[name=name]');if(n&&n.focus)n.focus({preventScroll:true})}},
  lang(d){if(!I18N[d.l])return;LANG=d.l;try{localStorage.setItem('okic.lang',LANG)}catch(e){}
   const f=$('#authForm'),mode=f&&f.dataset?f.dataset.mode:'login',keep={};
   if(f&&f.querySelectorAll)f.querySelectorAll('input[name]').forEach(i=>{if(i.type!=='password')keep[i.name]=i.value});
   authView(mode||'login');const g=$('#authForm');
   if(g&&g.querySelector)for(const [k,v] of Object.entries(keep)){const i=g.querySelector(`[name="${k}"]`);if(i)i.value=v}},
+ welcomego(){S.welcome=false;if(S.role==='vol')S.tab.vol='events';render();const v=$('#view');if(v&&v.scrollIntoView)window.scrollTo&&window.scrollTo(0,0)},
  retry(){DATA.ready=false;DATA.err='';render();loadAll()},
  async admin(){
   ADM.q='';ADM.tab='roster';ADM.pending=null;ADM.pendErr='';
@@ -1361,7 +1684,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
   if(e.target.classList&&e.target.classList.contains('scrim'))closeModal()});
 document.addEventListener('input',e=>{const t=e.target.closest('[data-in]');if(t&&IN_[t.dataset.in])IN_[t.dataset.in](t.value,t)});
 document.addEventListener('change',e=>{const t=e.target.closest('[data-ch]');if(t&&CH[t.dataset.ch])CH[t.dataset.ch](t.value,t,t.dataset)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openMenu()){const b=openMenu().previousElementSibling;closeMenus();if(b&&b.focus)b.focus();return}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.welcome){A.welcomego();return}if(e.key==='Escape'&&openMenu()){const b=openMenu().previousElementSibling;closeMenus();if(b&&b.focus)b.focus();return}
   if(!$('#modal').innerHTML)return;if(e.key==='Escape')return closeModal();
   if(e.key==='Tab'){const sh=$('#modal').querySelector&&$('#modal').querySelector('.sheet');if(!sh)return;
     const f=[...sh.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')].filter(x=>x.offsetParent!==null);
@@ -1406,7 +1729,17 @@ function applyUser(u){
 
 /* ---------- public page (signed out): the club's report to the school, with the member login ---------- */
 const I18N={
- en:{club:'Interact Club',school:'Orkhon Khasu School · Ulaanbaatar',kicker:'Rotary Interact · Ulaanbaatar',
+ en:{club:'Interact Club',school:'Orkhon Khasu School · Ulaanbaatar',kicker:'Service Above Self.',
+ hA:'Small hands.',hB:'Big',hC:'change.',join:'Join the club',joinHero:'Join in 30 seconds →',seeProj:'See our projects',
+  crewT:'Pick your crew.',howT:'How it works.',
+  s1t:'Join and pick a sector',s1p:'One form. You start as a Volunteer and take standby slots at events.',
+  s2t:'Show up and scan in',s2p:'Your live pass logs real hours at the door, and a Sector Head approves them.',
+  s3t:'Level up',s3p:'Novice → Change Maker → Leader → Ambassador. Your certificate is always one tap away.',
+  ctaT:'Your first hour<br>is waiting.',
+  welHi:'Hi, {n}!',welT:'You’re<br>in.',welLede:'Welcome to the Interact Club of Orkhon Khasu. Your first hour starts whenever you’re ready.',
+  welCard:'Member card',welLv:'L1 · Novice Interactor',welTo:'0 / 10 h to L2',
+  welNext:'You start as a Volunteer: take a standby slot at an event, and a Co-President promotes you to Member.',welGo:'Find my first event →',
+
   h1a:'Service Above Self.',h1b:'Led by Orkhon Khasu students.',
   lede:'We are the Interact Club of Orkhon Khasu School: students who plan, staff and account for community service across Ulaanbaatar. Every hour is verified by a Sector Head and every tögrög is on an open ledger.',
   fHours:'Verified volunteer hours',fProjects:'Active projects',fFunds:'Funds raised',fMembers:'Members',
@@ -1422,7 +1755,17 @@ const I18N={
   doLogin:'Log in',doRegister:'Create account',noAcct:'New to the club?',toReg:'Create an account',haveAcct:'Already a member?',toLogin:'Log in',
   mismatch:"Passwords don't match. Please enter the same password twice.",
   foot:'Interact is Rotary International’s service club for young people aged 12–18.'},
- mn:{club:'Интеракт клуб',school:'Орхон Хасу сургууль · Улаанбаатар',kicker:'Ротари Интеракт · Улаанбаатар',
+ mn:{club:'Интеракт клуб',school:'Орхон Хасу сургууль · Улаанбаатар',kicker:'Service Above Self — бусдын төлөө',
+ hA:'Жижиг гар.',hB:'Том',hC:'өөрчлөлт.',join:'Клубт нэгдэх',joinHero:'30 секундэд нэгдэх →',seeProj:'Төслүүдийг харах',
+  crewT:'Багаа сонго.',howT:'Хэрхэн ажилладаг вэ.',
+  s1t:'Нэгдэж, салбараа сонго',s1p:'Ганц маягт. Та сайн дурын гишүүнээр эхэлж, арга хэмжээнд нөөц байраар оролцоно.',
+  s2t:'Ирээд QR-аа уншуул',s2p:'Таны шууд QR код хаалган дээр жинхэнэ цагийг бүртгэж, салбарын ахлагч баталгаажуулна.',
+  s3t:'Ахиж дэвших',s3p:'Шинэхэн → Өөрчлөлт хийгч → Манлайлагч → Элчин. Гэрчилгээгээ хүссэн үедээ татаж аваарай.',
+  ctaT:'Таны анхны цаг<br>хүлээж байна.',
+  welHi:'Сайн уу, {n}!',welT:'Тавтай<br>морил.',welLede:'Орхон Хасугийн Интеракт клубт тавтай морил. Таны анхны цаг бэлэн болсон үед эхэлнэ.',
+  welCard:'Гишүүний карт',welLv:'L1 · Шинэхэн интерактор',welTo:'0 / 10 ц — L2 хүртэл',
+  welNext:'Та сайн дурын гишүүнээр эхэлнэ: арга хэмжээнд нөөц байр аваарай, ерөнхийлөгчид таныг гишүүнээр дэвшүүлнэ.',welGo:'Анхны арга хэмжээгээ олох →',
+
   h1a:'Service Above Self.',h1b:'Орхон Хасугийн сурагчид удирддаг.',
   lede:'Бид Орхон Хасу сургуулийн Интеракт клуб: Улаанбаатар хотод олон нийтэд чиглэсэн сайн дурын ажлыг төлөвлөж, хэрэгжүүлж, тайлагнадаг сурагчид. Цаг бүрийг салбарын ахлагч баталгаажуулж, төгрөг бүр нээлттэй бүртгэлд тусгагдана.',
   fHours:'Баталгаажсан сайн дурын цаг',fProjects:'Идэвхтэй төсөл',fFunds:'Цуглуулсан хөрөнгө',fMembers:'Гишүүд',
@@ -1456,16 +1799,16 @@ function authView(mode,msg){
   $('#app').innerHTML=`<div class="pub" lang="${LANG}">
   <header class="pubbar"><div class="pubin">
     <span class="lockup"><img src="/crest.webp" alt="Orkhon Khasu Interact Club crest" width="40" height="40"><span><b>${tr('club')}</b><small>${tr('school')}</small></span></span>
-    <div class="langsw" role="group" aria-label="Language / Хэл"><button type="button" data-act="lang" data-l="en" aria-pressed="${LANG==='en'}">EN</button><button type="button" data-act="lang" data-l="mn" aria-pressed="${LANG==='mn'}">MN</button></div>
+    <div class="pubnav"><div class="langsw" role="group" aria-label="Language / Хэл"><button type="button" data-act="lang" data-l="en" aria-pressed="${LANG==='en'}">EN</button><button type="button" data-act="lang" data-l="mn" aria-pressed="${LANG==='mn'}">MN</button></div>${reg?'':`<button type="button" class="btn pri" data-act="authswitch" data-m="register">${tr('join')}</button>`}</div>
   </div></header>
   <main>
    <div class="pubin"><section class="phero">
+    <svg class="heroknot" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linejoin="round" stroke-width="10"><rect x="62" y="62" width="76" height="76" rx="6" transform="rotate(45 100 100)" stroke="var(--gold)"/><circle cx="100" cy="36" r="20" stroke="var(--crimson)"/><circle cx="164" cy="100" r="20" stroke="var(--brand)"/><circle cx="100" cy="164" r="20" stroke="var(--crimson)"/><circle cx="36" cy="100" r="20" stroke="var(--brand)"/><path d="M74 74L126 126M126 74L74 126" stroke="var(--gold)" stroke-width="8"/><circle cx="100" cy="100" r="96" stroke="var(--line-2)" stroke-width="2"/></g></svg>
     <div>
       <p class="kicker">${tr('kicker')}</p>
-      <h1>${tr('h1a')}<span>${tr('h1b')}</span></h1>
+      <h1>${tr('hA')}<br><span class="c1">${tr('hB')}</span> <span class="c2">${tr('hC')}</span></h1>
       <p class="lede">${tr('lede')}</p>
-      <dl class="figs" id="pubFigs">${pubFigs()}</dl>
-      <p class="fine" id="pubFine">${PUB.err?tr('loadErr'):tr('fine')}</p>
+      <div class="herocta">${reg?'':`<button type="button" class="btn gold big" data-act="authswitch" data-m="register">${tr('joinHero')}</button>`}<a class="btn line big" href="#pubProjects">${tr('seeProj')}</a></div>
     </div>
     <form class="loginpanel" id="authForm" data-mode="${mode}" novalidate aria-labelledby="authTitle">
       <h2 id="authTitle">${reg?tr('register'):tr('portal')}</h2>
@@ -1480,14 +1823,21 @@ function authView(mode,msg){
       <p class="switch">${reg?tr('haveAcct'):tr('noAcct')} <button type="button" data-act="authswitch" data-m="${reg?'login':'register'}">${reg?tr('toLogin'):tr('toReg')}</button></p>
     </form>
    </section></div>
+   <section class="pband" aria-label="${tr('fHours')}"><div class="pubin"><dl class="figs" id="pubFigs">${pubFigs()}</dl>
+     <p class="fine" id="pubFine">${PUB.err?tr('loadErr'):tr('fine')}</p></div></section>
    <div class="pubin"><section class="psec">
-    <div class="aside"><h2>${tr('secT')}</h2><p>${tr('secP')}</p></div>
+    <div class="aside"><h2>${tr('crewT')}</h2><p>${tr('secT')}. ${tr('secP')}</p></div>
     <ol class="sectors" id="pubSectors">${pubSectors()}</ol>
    </section></div>
    <div class="pubin"><section class="psec">
     <div class="aside"><h2>${tr('projT')}</h2><p>${tr('projP')}</p></div>
     <div id="pubProjects">${pubProjects()}</div>
    </section></div>
+   <div class="pubin"><section class="psec">
+    <div class="aside"><h2>${tr('howT')}</h2></div>
+    <ol class="steps3">${[1,2,3].map(i=>`<li><span class="n">${i}</span><b>${tr('s'+i+'t')}</b><p>${tr('s'+i+'p')}</p></li>`).join('')}</ol>
+   </section></div>
+   <section class="pcta"><div class="pubin"><h2>${tr('ctaT')}</h2>${reg?'':`<button type="button" class="btn big" data-act="authswitch" data-m="register">${tr('join')} →</button>`}</div></section>
   </main>
   <footer class="pfoot"><div class="pubin"><span>${tr('foot')}</span><span class="mono">© ${new Date().getFullYear()} Orkhon Khasu Interact Club</span></div></footer>
   </div>`;
@@ -1523,7 +1873,7 @@ document.addEventListener('submit',async e=>{
   }
   btn.disabled=true;
   try{const {user}=await api('/api/auth/'+f.dataset.mode,'POST',data);
-    applyUser(user);render();loadAll();toast('Welcome, '+user.name)}
+    applyUser(user);S.welcome=f.dataset.mode==='register';render();loadAll();if(S.welcome){const g=$('.welgo');if(g&&g.focus)g.focus()}else toast('Welcome, '+user.name)}
   catch(x){err.textContent=x.message;btn.disabled=false}});
 
 /* ---------- admin panel: member roster + pending approvals (live data) ---------- */
@@ -2237,7 +2587,7 @@ VIEW.member.pass=VIEW.lead.pass=VIEW.pres.pass=()=>{
   const evs=[...new Map(L.filter(l=>l.mid===ME&&l.status==='approved'&&EV(l.eid)).map(l=>[l.eid,EV(l.eid)])).values()];
   const code=MOD.d.mypass&&MOD.d.mypass.code;
   return`<section class="passport">
-   <div class="pid"><span class="initials huge" aria-hidden="true">${esc(initialsOf(m.name))}</span><div><div class="eyebrow">Member passport · ${esc(DATA.term?DATA.term.label:'')}</div><h2>${esc(m.name)}</h2>
+   <div class="pid"><svg class="laurel" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#FFF6E6" stroke-width="3" stroke-linecap="round"><path d="M50 6C20 22 8 52 22 86M50 6C80 22 92 52 78 86"/><path d="M19 64l-11-6M15 47l-11-4M17 31l-9-7M25 17l-6-8M81 64l11-6M85 47l11-4M83 31l9-7M75 17l6-8"/></g></svg><span class="initials huge" aria-hidden="true">${esc(initialsOf(m.name))}</span><div><div class="eyebrow">Member passport · ${esc(DATA.term?DATA.term.label:'')}</div><h2>${esc(m.name)}</h2>
      <p class="muted">${esc(ROLE_LABEL[S.user.role]||'')}${(DATA.myDivs||[]).length?' · '+DATA.myDivs.map(k=>esc(SL(k))).join(', '):''}</p></div>
     <div class="row" style="gap:8px;margin-left:auto"><button class="btn" data-act="myqr">My pass${code?` · <span class="mono">${esc(code)}</span>`:''}</button><button class="btn gold" data-act="certpdf" data-m="${ME}">Download certificate (PDF)</button></div></div>
    <div class="tierbox"><p class="tiernow"><b>L${lv+1} ${LV[lv]}</b> · <span class="mono">${f1(H.t)} h</span> verified${H.pen?` · <span class="mono">${f1(H.pen)} h</span> waiting`:''}</p>

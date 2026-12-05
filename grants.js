@@ -245,6 +245,10 @@ const row = (T, id) => T.users.find(u => u.id === id);
   await g1.act('lang', { l: 'mn' });
   t('EN/MN: Mongolian copy, same login fields', /Орхон Хасу/.test(g1.text()) && /Нэвтрэх/.test(g1.text()) && g1.fieldNames().join() === 'email,password');
   await g1.act('lang', { l: 'en' });
+  t('public page: big join button, numbers band, sector colour blocks, how-it-works and join band', /data-act="authswitch" data-m="register"/.test(g1.app()) && /class="pband"/.test(g1.app()) && /Pick your crew/.test(g1.text()) && /How it works/.test(g1.text()) && /Your first hour/.test(g1.text()));
+  await g1.act('authswitch', { m: 'register' });
+  t('...on the create-account form the extra join buttons step aside', !/data-act="authswitch" data-m="register"/.test(g1.app()) && g1.fieldNames().join() === 'name,email,password,confirm');
+  await g1.act('authswitch', { m: 'login' });
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
