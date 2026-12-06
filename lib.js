@@ -135,6 +135,20 @@ async function hasPwColumns(sb) {
   }
   throw error;
 }
+const SCHEMA4 = { ok: null, at: 0 };
+async function hasRemoveColumns(sb) {
+  if (SCHEMA4.ok === true) return true;
+  if (SCHEMA4.ok === false && Date.now() - SCHEMA4.at < 60000) return false;
+  const { error } = await sb.from('users').select('id, removed_prev_role').limit(1);
+  SCHEMA4.at = Date.now();
+  if (!error) return (SCHEMA4.ok = true);
+  if (/42703|PGRST204|removed_prev|does not exist|column/i.test(`${error.code} ${error.message}`)) {
+    if (SCHEMA4.ok !== false) console.error('[schema] users has no removed_prev_role column. Run 009_remove_members.sql in the Supabase SQL editor; "Remove from club" is off until then.');
+    return (SCHEMA4.ok = false);
+  }
+  throw error;
+}
+const NEEDS_REMOVE = 'This needs a database update. Ask an admin to run 009_remove_members.sql in Supabase.';
 const NEEDS_PW = 'This needs a database update. Ask an admin to run 008_password_reset.sql in Supabase.';
 // A readable temporary password: 12 characters in three groups, no look-alikes (I, O, 0, 1).
 const TEMP_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
@@ -231,6 +245,6 @@ module.exports = {
   SECTORS, VERIFY, GPS_RADIUS_M, toId, isStaff, lvl, round2, canManageSector,
   str, num, int, list, safeJson, qrWindow, qrCode, qrValid, qrSecondsLeft, badgeToken, badgeUser, distanceM,
   TASK_WINDOW_MS, taskWindow, taskPin, taskToken, taskSecondsLeft, taskWindowOk, taskTokenParse,
-  logHours, fetchAll, inBatches, hoursByUser, eventOut, hasGrantColumns, NEEDS_MIGRATION, hasV2Schema, NEEDS_V2, requireV2, hasPwColumns, NEEDS_PW, tempPassword, currentTerm, DIVISION_NAME, inTermId, viewTerm,
+  logHours, fetchAll, inBatches, hoursByUser, eventOut, hasGrantColumns, NEEDS_MIGRATION, hasV2Schema, NEEDS_V2, requireV2, hasPwColumns, NEEDS_PW, hasRemoveColumns, NEEDS_REMOVE, tempPassword, currentTerm, DIVISION_NAME, inTermId, viewTerm,
   isPres, canRunSector, SECTOR_LABEL, canTreasury, cents, normalizeLink,
 };

@@ -92,6 +92,7 @@ router.post('/login', authLimiter, async (req, res, next) => {
     const user = error ? null : foundUser;
     const ok = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
     if (!user || !ok) return res.status(401).json({ error: 'Invalid email or password.' });
+    if (user.role === 'removed') return res.status(403).json({ error: 'This account has been removed from the club. Talk to a President if you think this is a mistake.' });
 
     await startSession(req, user.id);
     res.json({ user: publicUser(user) });

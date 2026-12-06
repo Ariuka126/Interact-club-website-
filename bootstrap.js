@@ -41,6 +41,10 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
       }),
     ]);
 
+    // people removed from the club: only Presidents and admins see them (to restore or delete)
+    const removed = staff && users.some(m => m.role === 'removed') && await K.hasRemoveColumns(sb)
+      ? await K.fetchAll(() => sb.from('users').select('id, name, removed_prev_role, removed_at, removed_reason').eq('role', 'removed').order('id')) : [];
+
     // ---- which logs to send ----
     const newest = { ascending: false };
     const queries = [sb.from('hour_logs').select(LOG_COLS).eq('user_id', u.id).order('created_at', newest).limit(200)];
@@ -87,7 +91,7 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
       me: { id: u.id, name: u.name, role: u.role, sector: u.sector },
       features: { grants: g, v2 },
       ...v2data,
-      members: users.map(m => {
+      members: users.filter(m => m.role !== 'removed').map(m => {
         const t = totals.get(m.id) || { in: 0, out: 0 };
         return {
           id: m.id, name: m.name, role: m.role, sector: m.sector,
@@ -96,6 +100,7 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
           in: K.round2(t.in), out: K.round2(t.out),
         };
       }),
+      removed: removed.map(r => ({ id: r.id, name: r.name, prevRole: r.removed_prev_role, at: r.removed_at, reason: r.removed_reason })),
       events: events.map(e => K.eventOut(e, signupsByEvent.get(e.id) || [])),
       logs: logs.map(l => ({
         id: l.id, uid: l.user_id, eid: l.event_id, hours: l.hours, day: l.day, status: l.status, task: l.task_id || null,

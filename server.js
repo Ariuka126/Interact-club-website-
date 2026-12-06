@@ -73,6 +73,7 @@ app.use(async (req, _res, next) => {
       .maybeSingle();
     if (error) console.error('[auth] user lookup failed:', error.message);
     req.user = data || null;
+    if (req.user && req.user.role === 'removed') { req.user = null; req.session.userId = null; } // removed from the club: signed out
   }
   next();
 });

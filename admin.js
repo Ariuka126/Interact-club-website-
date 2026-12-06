@@ -46,6 +46,7 @@ router.post('/update-role', async (req, res, next) => {
       .from('users').select('id, email, role, sector').eq('id', targetId).maybeSingle();
     if (findErr) throw findErr;
     if (!target) return res.status(404).json({ error: 'User not found.' });
+    if (target.role === 'removed') return res.status(409).json({ error: 'This person was removed from the club. Restore them from the Roster first.' });
 
     if (newRole === 'pres' && target.role !== 'pres') {
       const { count, error } = await supabase.from('users').select('id', { count: 'exact', head: true }).eq('role', 'pres');

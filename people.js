@@ -16,6 +16,90 @@ router.post('/me/request-promotion', requireAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ---------------------------------------------------------------------------
+// Removing people. Presidents and admins can:
+//  * remove someone from the club: they can no longer log in and drop out of rosters, sign-ups and divisions,
+//    but their approved hours stay on record; Restore brings them back (needs 009_remove_members.sql);
+//  * delete an account permanently, with its hours, sign-ups and posts (they must type the person's name).
+// Nobody acts on their own account. Presidents and admins can only be removed or deleted by an admin.
+// ---------------------------------------------------------------------------
+const ROLE_NAME = { volunteer: 'Volunteer', member: 'Member', lead: 'Sector Head', pres: 'President', admin: 'Admin', removed: 'Removed' };
+function refuse(actor, target) {
+  if (!target) return [404, 'Member not found.'];
+  if (target.id === actor.id) return [400, 'You cannot remove your own account.'];
+  const protectedRole = ['pres', 'admin'].includes(target.role) || ['pres', 'admin'].includes(target.removed_prev_role);
+  if (protectedRole && actor.role !== 'admin') return [403, `Only an admin can remove a ${ROLE_NAME[target.removed_prev_role || target.role]}.`];
+  return null;
+}
+const reasonOf = body => String((body || {}).reason || '').trim().replace(/\s+/g, ' ');
+const removeLimiter = require('express-rate-limit')({ windowMs: 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many changes. Wait a minute.' } });
+
+router.post('/roster/remove', requireAuth, requireRole('pres', 'admin'), removeLimiter, async (req, res, next) => {
+  try {
+    const id = K.toId((req.body || {}).userId), reason = reasonOf(req.body);
+    if (!id) return bad(res, 'Invalid member.');
+    if (reason.length < 3 || reason.length > 300) return bad(res, 'Give a short reason (3 to 300 characters). It goes in the audit log.');
+    const sb = req.app.locals.supabase;
+    if (!(await K.hasRemoveColumns(sb))) return bad(res, K.NEEDS_REMOVE, 503);
+    const { data: target, error: fErr } = await sb.from('users').select('id, name, email, role, removed_prev_role').eq('id', id).maybeSingle();
+    if (fErr) throw fErr;
+    const no = refuse(req.user, target); if (no) return bad(res, no[1], no[0]);
+    if (target.role === 'removed') return bad(res, `${target.name} is already removed.`, 409);
+    const { error } = await sb.from('users').update({ role: 'removed', removed_prev_role: target.role, removed_at: new Date().toISOString(), removed_by: req.user.id, removed_reason: reason, promotion_requested: 0 }).eq('id', id);
+    if (error) throw error;
+    // off every active event's roster (past hours stay), and out of this term's divisions
+    const active = (await K.fetchAll(() => sb.from('events').select('id').eq('is_active', 1).order('id'))).map(e => e.id);
+    if (active.length) { const d = await sb.from('signups').delete().eq('user_id', id).in('event_id', active); if (d.error) throw d.error; }
+    if (await K.hasV2Schema(sb)) { const t = await K.currentTerm(sb); if (t) { const d = await sb.from('division_members').delete().eq('user_id', id).eq('term_id', t.id); if (d.error) throw d.error; } }
+    await audit(sb, req.user, 'member.remove', 'user', id, { name: target.name, email: target.email, role: target.role, reason });
+    console.log(`[roster] ${req.user.email} removed ${target.email} (${target.role}) from the club`);
+    res.json({ ok: true, name: target.name });
+  } catch (err) { next(err); }
+});
+
+router.post('/roster/restore', requireAuth, requireRole('pres', 'admin'), removeLimiter, async (req, res, next) => {
+  try {
+    const id = K.toId((req.body || {}).userId);
+    if (!id) return bad(res, 'Invalid member.');
+    const sb = req.app.locals.supabase;
+    if (!(await K.hasRemoveColumns(sb))) return bad(res, K.NEEDS_REMOVE, 503);
+    const { data: target, error: fErr } = await sb.from('users').select('id, name, email, role, removed_prev_role').eq('id', id).maybeSingle();
+    if (fErr) throw fErr;
+    const no = refuse(req.user, target); if (no) return bad(res, no[1], no[0]);
+    if (target.role !== 'removed') return bad(res, `${target.name} is not removed.`, 409);
+    // officer posts are not handed back automatically (the seats may be filled now): they return as a member
+    const prev = target.removed_prev_role;
+    const role = ['volunteer', 'member'].includes(prev) ? prev : prev === 'admin' ? 'admin' : 'member';
+    const { error } = await sb.from('users').update({ role, removed_prev_role: null, removed_at: null, removed_by: null, removed_reason: null }).eq('id', id).eq('role', 'removed');
+    if (error) throw error;
+    await audit(sb, req.user, 'member.restore', 'user', id, { name: target.name, email: target.email, role });
+    res.json({ ok: true, name: target.name, role });
+  } catch (err) { next(err); }
+});
+
+router.post('/roster/delete', requireAuth, requireRole('pres', 'admin'), removeLimiter, async (req, res, next) => {
+  try {
+    const id = K.toId((req.body || {}).userId), reason = reasonOf(req.body);
+    if (!id) return bad(res, 'Invalid member.');
+    if (reason.length < 3 || reason.length > 300) return bad(res, 'Give a short reason (3 to 300 characters). It goes in the audit log.');
+    const sb = req.app.locals.supabase;
+    const rm = await K.hasRemoveColumns(sb);
+    const { data: target, error: fErr } = await sb.from('users').select('id, name, email, role' + (rm ? ', removed_prev_role' : '')).eq('id', id).maybeSingle();
+    if (fErr) throw fErr;
+    const no = refuse(req.user, target); if (no) return bad(res, no[1], no[0]);
+    const typed = String((req.body || {}).confirmName || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    if (typed !== String(target.name).trim().replace(/\s+/g, ' ').toLowerCase()) return bad(res, `Type ${target.name} exactly to confirm.`);
+    const { error } = await sb.from('users').delete().eq('id', id);
+    if (error) {
+      if (error.code === '23503') return bad(res, `${target.name} is linked to records the club must keep (for example treasury entries or events they created), so the account cannot be deleted. Use Remove from club instead.`, 409);
+      throw error;
+    }
+    await audit(sb, req.user, 'member.delete', 'user', id, { name: target.name, email: target.email, role: target.removed_prev_role || target.role, reason });
+    console.log(`[roster] ${req.user.email} deleted the account of ${target.email}`);
+    res.json({ ok: true, name: target.name });
+  } catch (err) { next(err); }
+});
+
 // Co-Presidents move a volunteer up to member. (All other role changes stay with admins.)
 router.post('/roster/promote', requireAuth, requireRole('pres', 'admin'), async (req, res, next) => {
   try {

@@ -950,6 +950,13 @@ tbody tr:hover{background:var(--bg)}
 .instband .pubin>div{flex:1;min-width:0}
 @media(max-width:560px){.instband .pubin{flex-wrap:wrap;margin:0 16px;width:auto}.instband img{width:52px;height:52px}.instband .btn{width:100%;justify-content:center}}
 .inststeps{margin:8px 0 4px;padding-left:22px;display:grid;gap:10px;line-height:1.5}
+
+/* ---- removing people ---- */
+.rowacts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}.rowacts select{width:auto;max-width:170px;min-height:34px;padding-top:4px;padding-bottom:4px}
+.btn.danger{background:#C8323C;color:#fff;border-color:#C8323C}.btn.sm.danger{background:transparent;color:#C8323C;border:1px solid rgba(200,50,60,.45)}
+.btn.sm.danger:hover{background:#C8323C;color:#fff}
+.dangerbox{background:rgba(200,50,60,.08);border:1px solid rgba(200,50,60,.35);color:var(--ink);border-radius:14px;padding:12px 14px;margin:0}
+.conseq{margin:0;padding-left:18px;display:grid;gap:4px}
 </style>
 
 <div id="app"></div>
@@ -980,13 +987,13 @@ const DATA={ready:false,err:''};
 let S={role:'member',lead:'Community',tab:{member:'home',lead:'review',pres:'center',vol:'events'},filter:'all',q:'',certM:'',exSec:'all',exSt:'all',pend:null,user:null,
   qrE:null,qrFor:null,qrCode:null,qrExp:0,qrErr:'',qrBusy:false,nfPos:null};
 const ST_OF={volunteer:'keep',member:'active',pres:'active',admin:'active',lead:'lead'};
-const ROLE_LABEL={volunteer:'Volunteer',member:'Member',lead:'Sector Head',pres:'President',admin:'Admin'};
+const ROLE_LABEL={volunteer:'Volunteer',member:'Member',lead:'Sector Head',pres:'President',admin:'Admin',removed:'Removed'};
 const P=id=>M.find(m=>m.id===id), EV=id=>E.find(e=>e.id===id);
 const nameOf=id=>{const m=P(id);return m?m.name:'Former member'};
 
 /* Turn the server's answer into the shapes the screens use. All ids become strings. */
 function adopt(d){
-  ME=String(d.me.id);DATA.features=d.features||{};DATA.term=d.term||null;DATA.divisions=d.divisions||[];DATA.myDivs=(d.myDivisions||[]);DATA.unread=d.unread||{};
+  ME=String(d.me.id);DATA.removed=d.removed||[];DATA.features=d.features||{};DATA.term=d.term||null;DATA.divisions=d.divisions||[];DATA.myDivs=(d.myDivisions||[]);DATA.unread=d.unread||{};
   DATA.tasks=new Map((d.tasks||[]).map(x=>[String(x.id),x]));DATA.terms=d.terms||[];DATA.viewTerm=d.viewTerm||d.term||null;
   M=d.members.map(m=>({id:String(m.id),name:m.name,role:m.role,st:ST_OF[m.role]||'active',sec:m.sector||'',in:m.in||0,out:m.out||0,req:!!m.req}));
   E=d.events.map(e=>({id:String(e.id),t:e.title,sec:e.sector,h:e.hours,cap:e.capacity,loc:e.location,date:e.dateLabel,type:e.type,v:e.verification,
@@ -1359,12 +1366,30 @@ function rosterRows(){const q=S.q.toLowerCase();const rows=M.filter(m=>!q||m.nam
   return`<tr><td>${esc(m.name)} ${m.req&&m.st==='keep'?'<span class="pill warn">Requested</span>':''}</td>
   <td><span class="pill ${m.role==='admin'?'gold':m.role==='volunteer'?'':'good'}">${ROLE_LABEL[m.role]||esc(m.role)}</span></td>
   <td>${esc(SL(m.sec))||'—'}</td><td class="n mono">${f1(H.t)}</td><td>L${lvl(H.t)+1}</td>
-  <td>${canMove&&m.role==='member'?`<select data-ch="assignsec" data-id="${m.id}" aria-label="Move ${esc(m.name)} to a sector"><option value="">Move to...</option>${SECT.map(s=>`<option value="${s}">${SL(s)}</option>`).join('')}</select>`:''}</td></tr>`}).join('')}
+  <td><div class="rowacts">${canMove&&m.role==='member'?`<select data-ch="assignsec" data-id="${m.id}" aria-label="Move ${esc(m.name)} to a sector"><option value="">Move to...</option>${SECT.map(s=>`<option value="${s}">${SL(s)}</option>`).join('')}</select>`:''}
+   ${canRemove(m.id,m.role)?`<button class="btn sm" data-act="kick" data-id="${m.id}" aria-label="Remove ${esc(m.name)} from the club">Remove</button><button class="btn sm danger" data-act="delmem" data-id="${m.id}" aria-label="Delete ${esc(m.name)}'s account">Delete</button>`:''}</div></td></tr>`}).join('')}
+/* Presidents and admins can remove people; Presidents and admins themselves only by an admin; never yourself */
+const canRemove=(id,role)=>['pres','admin'].includes(S.user.role)&&String(id)!==ME&&(!['pres','admin'].includes(role)||S.user.role==='admin');
+function removedList(){const R=DATA.removed||[];if(!R.length)return'';
+  return`<section class="card stack"><h3>Removed from the club</h3><p class="small muted">They cannot log in. Their approved hours stay on record. Restore brings them back (officers come back as members).</p>
+   ${R.map(r=>`<div class="row between flat"><div style="min-width:0"><b>${esc(r.name)}</b><div class="small muted">Was ${esc(ROLE_LABEL[r.prevRole]||r.prevRole||'')} · ${r.at?esc(fmt(r.at)):''}${r.reason?' · '+esc(r.reason):''}</div></div>
+    ${canRemove(r.id,r.prevRole)?`<div class="row"><button class="btn sm" data-act="unkick" data-id="${r.id}">Restore</button><button class="btn sm danger" data-act="delmem" data-id="${r.id}" data-removed="1">Delete</button></div>`:''}</div>`).join('')}</section>`}
+function kickModal(m){modal(`<div class="stack"><div class="row between"><h3>Remove ${esc(m.name)} from the club?</h3><button class="btn sm" data-act="cic">Cancel</button></div>
+   <ul class="small conseq"><li>They can no longer log in, and are signed out now.</li><li>They leave the roster, this term's divisions and every active event.</li><li>Their approved hours stay on record. You can restore them later.</li></ul>
+   <label>Reason (kept in the audit log)<textarea id="kickReason" rows="2" maxlength="300" placeholder="e.g. Left the school"></textarea></label>
+   <p class="err small" id="kickErr" role="alert"></p>
+   <div class="row"><button class="btn pri" data-act="kickgo" data-id="${m.id}">Remove from club</button><button class="btn" data-act="cic">Cancel</button></div></div>`)}
+function delModal(m){modal(`<div class="stack"><div class="row between"><h3>Delete ${esc(m.name)}'s account?</h3><button class="btn sm" data-act="cic">Cancel</button></div>
+   <p class="dangerbox"><b>This cannot be undone.</b> The account is erased with all of its hours, sign-ups, posts, cheers and comments. Certificates and reports will no longer include them.${m.removed?'':' To keep their hours on record, use <b>Remove</b> instead.'}</p>
+   <label>Reason (kept in the audit log)<textarea id="delReason" rows="2" maxlength="300" placeholder="e.g. Duplicate account"></textarea></label>
+   <label><span>Type <b>${esc(m.name)}</b> to confirm</span><input type="text" id="delName" autocomplete="off" spellcheck="false" placeholder="${esc(m.name)}"></label>
+   <p class="err small" id="delErr" role="alert"></p>
+   <div class="row"><button class="btn danger" data-act="delgo" data-id="${m.id}">Delete permanently</button><button class="btn" data-act="cic">Cancel</button></div></div>`)}
 VIEW.pres.roster=()=>{const req=M.filter(m=>m.st==='keep'&&m.req);
   return`<div class="row between sechead"><h2>Roster</h2>${grantBtn()}</div>${req.length?`<section class="card stack"><h3>Promotion requests</h3>${req.map(m=>`<div class="row between flat"><b>${esc(m.name)}</b><button class="btn sm pri" data-act="promote" data-id="${m.id}">Promote to Active</button></div>`).join('')}</section>`:''}
   <p class="small muted">Presidents promote volunteers and can move active members between sectors here. Appointing Sector Heads and Presidents is done by an admin in the Admin Panel.</p>
   <input type="search" data-in="q" placeholder="Search members" value="${esc(S.q)}" aria-label="Search members" id="rq">
-  <div class="tbl"><table><thead><tr><th>Name</th><th>Role</th><th>Sector</th><th class="n">Hours</th><th>Level</th><th></th></tr></thead><tbody id="rbody">${rosterRows()}</tbody></table></div>`};
+  <div class="tbl"><table><thead><tr><th>Name</th><th>Role</th><th>Sector</th><th class="n">Hours</th><th>Level</th><th></th></tr></thead><tbody id="rbody">${rosterRows()}</tbody></table></div>${removedList()}`};
 
 VIEW.pres.export=()=>{
   const rows=EXPORT.text?Math.max(0,EXPORT.text.split('\n').length-1):0;
@@ -1541,6 +1566,18 @@ const A={
  vsign(d){run(()=>api('/api/events/'+d.id+'/volunteer','POST',{}),'Volunteer slot booked')},
  vleave(d){run(()=>api('/api/events/'+d.id+'/volunteer','DELETE'),'Slot cancelled')},
  promo(){run(()=>api('/api/me/request-promotion','POST',{}),'Request sent to the Presidents')},
+ kick(d){const m=P(d.id);if(m)kickModal(m)},
+ delmem(d){const m=P(d.id)||(DATA.removed||[]).map(r=>({id:String(r.id),name:r.name,removed:true})).find(r=>r.id===String(d.id));if(m)delModal(m)},
+ async kickgo(d){const m=P(d.id),reason=val('kickReason').trim(),e=$('#kickErr');
+  if(reason.length<3){if(e)e.textContent='Give a short reason (at least 3 characters).';return}
+  try{await api('/api/roster/remove','POST',{userId:Number(d.id),reason})}catch(x){if(!expired(x)&&e)e.textContent=x.message;return}
+  closeModal();await run(()=>Promise.resolve(),(m?m.name:'Member')+' was removed from the club')},
+ unkick(d){const r=(DATA.removed||[]).find(x=>String(x.id)===String(d.id));return run(()=>api('/api/roster/restore','POST',{userId:Number(d.id)}),(r?r.name:'Member')+' is back in the club')},
+ async delgo(d){const reason=val('delReason').trim(),name=val('delName').trim(),e=$('#delErr');
+  if(reason.length<3){if(e)e.textContent='Give a short reason (at least 3 characters).';return}
+  if(!name){if(e)e.textContent='Type the name to confirm.';return}
+  try{const r=await api('/api/roster/delete','POST',{userId:Number(d.id),reason,confirmName:name});closeModal();await run(()=>Promise.resolve(),r.name+"'s account was deleted")}
+  catch(x){if(!expired(x)&&e)e.textContent=x.message}},
  promote(d){const m=P(d.id);run(()=>api('/api/roster/promote','POST',{userId:Number(d.id)}),(m?m.name:'Member')+' is now an Active member')},
 
  ci(d){CI={eid:d.id,i:0,pos:null,dist:null,posErr:'',posBusy:false,code:'',qrState:'',qrErr:'',photo:null,cam:null,camErr:'',link:'',ot:false,otH:1,reason:'',proof:'',busy:false};ciRender()},
@@ -1835,7 +1872,7 @@ const MN_UI={
  'Choose a member first.':'Эхлээд гишүүнээ сонгоно уу.','Check-in failed':'Бүртгэл амжилтгүй',
  /* toasts and shared */
  'Saved':'Хадгалагдлаа','Removed':'Устгагдлаа','Certificate downloaded':'Гэрчилгээ татагдлаа','Copied':'Хуулагдлаа','Signed up':'Бүртгүүллээ','Checked in':'Бүртгэгдлээ',
- 'Something went wrong':'Алдаа гарлаа','Interact Club':'Интеракт клуб','Orkhon Khasu':'Орхон Хасу','Event':'Арга хэмжээ','Operations':'Зохион байгуулалт','Best fit':'Хамгийн тохиромжтой','President grant':'Ерөнхийлөгчийн олгосон цаг',
+ 'Something went wrong':'Алдаа гарлаа','Remove':'Хасах','Delete':'Устгах','Restore':'Сэргээх','Removed from the club':'Клубээс хасагдсан','Remove from club':'Клубээс хасах','Delete permanently':'Бүр мөсөн устгах','Reason (kept in the audit log)':'Шалтгаан (үйлдлийн бүртгэлд хадгалагдана)','Roster':'Гишүүд','Interact Club':'Интеракт клуб','Orkhon Khasu':'Орхон Хасу','Event':'Арга хэмжээ','Operations':'Зохион байгуулалт','Best fit':'Хамгийн тохиромжтой','President grant':'Ерөнхийлөгчийн олгосон цаг',
  'Art & Design':'Урлаг, дизайн','Events & Operations':'Арга хэмжээ, зохион байгуулалт','Finance & Marketing':'Санхүү, маркетинг','Community & Partnership':'Олон нийт, түншлэл','Sign in again':'Дахин нэвтэрнэ үү'
 };
 const MN_RX=[

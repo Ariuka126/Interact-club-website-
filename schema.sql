@@ -7,11 +7,15 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash       TEXT NOT NULL,
   -- 'volunteer' = the prototype's "keeplist". Co-Presidents promote to member/lead; only 'admin' can change roles.
   role                TEXT NOT NULL DEFAULT 'volunteer'
-                      CHECK (role IN ('admin','pres','lead','member','volunteer')),
+                      CHECK (role IN ('admin','pres','lead','member','volunteer','removed')),  -- 'removed' = taken out of the club (009)
   sector              TEXT CHECK (sector IS NULL OR sector IN ('Creative','Events','Finance','Community')),
   promotion_requested INTEGER NOT NULL DEFAULT 0 CHECK (promotion_requested IN (0,1)),
   must_change_password BOOLEAN NOT NULL DEFAULT FALSE,   -- 008: set by an admin-issued temporary password
   password_changed_at  TIMESTAMPTZ,
+  removed_prev_role    TEXT,                             -- 009: removed from the club (role 'removed')
+  removed_at           TIMESTAMPTZ,
+  removed_by           INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  removed_reason       TEXT,
   created_at          TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

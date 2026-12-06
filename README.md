@@ -23,7 +23,7 @@ lib.js            shared helpers (validation, live code, distance, paging)
 middleware.js     requireAuth, requireRole, requireAdmin, passwordGate, security headers (CSP etc.)
 schema.sql        full schema for a fresh database (already includes everything below)
 *.sql             upgrades for an existing database, in the repo root: 002 admin role | 003 old sample-data cleanup |
-                  006 hour grants + QR check-in | 007 club v2 | 008 password reset
+                  006 hour grants + QR check-in | 007 club v2 | 008 password reset | 009 remove members
 public/index.html the app
 tests             npm test  (runs all.js: every suite, including grants.js and v2-spec.js; no install needed)
 ```
@@ -41,9 +41,11 @@ tests             npm test  (runs all.js: every suite, including grants.js and v
 5. Supabase SQL editor: run `008_password_reset.sql` (safe to run again). It lets admins issue a temporary password
    and makes the member choose a new one at the next login. Until it runs, *Reset password* says the file is needed;
    *Change password* works either way.
-6. Render environment: `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `DATABASE_URL`. Optional: `QR_SECRET`
+6. Supabase SQL editor: run `009_remove_members.sql` (safe to run again). It lets Presidents and admins remove someone
+   from the club and restore them later. Until it runs, *Remove* says the file is needed; *Delete* works either way.
+7. Render environment: `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `DATABASE_URL`. Optional: `QR_SECRET`
    (secret for the live check-in codes, badges and task codes; defaults to `SESSION_SECRET`).
-7. Deploy. `npm test` runs on every push (GitHub Actions, `.github/workflows/test.yml`).
+8. Deploy. `npm test` runs on every push (GitHub Actions, `.github/workflows/test.yml`).
 
 ## Club v2 (needs 007_club_v2.sql)
 
@@ -112,6 +114,12 @@ tests             npm test  (runs all.js: every suite, including grants.js and v
   give it to the member in person). Only its hash is stored and the reset is in the audit log. At the next login the
   member sees *Choose a new password*; the API refuses everything else until they do (the page itself still loads).
   Needs `008_password_reset.sql`.
+- **Removing people** (Roster, Presidents and admins). *Remove* takes someone out of the club: they cannot log in
+  (and are signed out at once), leave the roster, this term's divisions and every active event, but their approved hours
+  stay on record; they are listed under *Removed from the club* with *Restore*. *Delete* erases the account with its
+  hours, sign-ups and posts, after you type their name. Both need a reason and go in the audit log. Presidents can act on
+  volunteers, members and Sector Heads; only an admin can act on a President or an admin; nobody on themselves. If the
+  database must keep records linked to someone (for example treasury entries), Delete says to use Remove instead.
 - **Change password** is in the account menu for everyone (current password, then the new one twice).
 - **Security.** Content-Security-Policy (scripts only from this site and jsDelivr, fonts from Google), no framing,
   nosniff, strict referrer, camera and location only for this site, HSTS in production. Sessions last 2 hours from the
