@@ -943,6 +943,13 @@ tbody tr:hover{background:var(--bg)}
 
 .langrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px}.langrow .langsw{display:inline-flex;gap:4px}
 .langrow .langsw button{all:unset;cursor:pointer;font-weight:800;font-size:12px;padding:5px 10px;border-radius:999px;color:var(--ink)}.langrow .langsw button[aria-pressed="true"]{background:var(--navy);color:var(--cream)}
+
+/* ---- install as an app ---- */
+.instband{padding:28px 0}.instband .pubin{display:flex;align-items:center;gap:18px;background:var(--navy);color:var(--cream);border-radius:24px;padding:20px 24px}
+.instband img{border-radius:16px;flex:none}.instband h3{margin:0;font-family:var(--f-display);font-weight:800;font-size:20px;color:var(--cream)}.instband p{margin:4px 0 0;color:#C9D0E2;font-size:14px}
+.instband .pubin>div{flex:1;min-width:0}
+@media(max-width:560px){.instband .pubin{flex-wrap:wrap;margin:0 16px;width:auto}.instband img{width:52px;height:52px}.instband .btn{width:100%;justify-content:center}}
+.inststeps{margin:8px 0 4px;padding-left:22px;display:grid;gap:10px;line-height:1.5}
 </style>
 
 <div id="app"></div>
@@ -1159,6 +1166,7 @@ function render(){
           :roles.map(([k,n])=>`<button hidden data-act="role" data-r="${k}" aria-pressed="${r===k}">${n}</button>`).join('') /* one view only: nothing to switch, nothing shown */}
         ${S.user.role==='admin'?'<button class="menuitem" data-act="admin">Admin Panel</button>':''}
         <div class="menusec langrow"><span class="eyebrow">Language</span><div class="langsw" role="group" aria-label="Language / Хэл"><button type="button" data-act="lang" data-l="en" aria-pressed="${LANG==='en'}">EN</button><button type="button" data-act="lang" data-l="mn" aria-pressed="${LANG==='mn'}">МН</button></div></div>
+        <button class="menuitem instslot" data-act="install"${canInstall()?'':' hidden'}>${tr('instBtn')}</button>
         <button class="menuitem" data-act="pwchange">Change password</button>
         <button class="menuitem" data-act="logout">Log out</button>
       </div></div>
@@ -1447,6 +1455,7 @@ const A={
   if(f&&f.querySelectorAll)f.querySelectorAll('input[name]').forEach(i=>{if(i.type!=='password')keep[i.name]=i.value});
   authView(mode||'login');const g=$('#authForm');
   if(g&&g.querySelector)for(const [k,v] of Object.entries(keep)){const i=g.querySelector(`[name="${k}"]`);if(i)i.value=v}},
+ async install(){closeMenus();if(INSTALL.evt){const e=INSTALL.evt;INSTALL.evt=null;try{await e.prompt();const c=await e.userChoice;if(c&&c.outcome==='accepted')toast(tr('instDone'))}catch(x){}syncInstall();return}installSteps()},
  celebratedone(){S.celebrate=null;render();maybeCrew()},
  crewlater(){LS.set('ic_crew_'+ME,1);closeModal()},
  crewjoin(d){LS.set('ic_crew_'+ME,1);const n=(DATA.divisions.find(x=>x.key===d.k)||{}).name||d.k;closeModal();return run(()=>api('/api/divisions/'+d.k+'/join','POST'),tr('crewDone').replace('{n}',n)).then(()=>{DATA.myDivs=[...(DATA.myDivs||[]),d.k];refetch('divs')})},
@@ -1672,7 +1681,7 @@ function applyUser(u){
 
 /* ---------- public page (signed out): the club's report to the school, with the member login ---------- */
 const I18N={
- en:{msFirstHi:'First hours in!',msFirstT:'Your first hours are approved.',msFirstLede:'A Sector Head checked them. They now count toward your certificate.',msHours:'verified hours',msLvHi:'Level up!',msLvT:'You reached Level {n}.',msLvLede:'Your level is now {l}. Keep going.',msGo:'Keep going',crewEy:'One more step',crewT:'Pick your crew',crewS:'Join a division to get its chat, tasks and events. You can join more later.',crewJoin:'Join →',crewLater:'Not now',crewDone:'Joined {n}',club:'Interact Club',school:'Orkhon Khasu School · Ulaanbaatar',kicker:'Service Above Self.',
+ en:{instT:'Get the app',instS:'Put Interact Club on your home screen. It opens full-screen, like any other app.',instBtn:'Install app',instDone:'Installed. Find Interact on your home screen.',instHowT:'Install Interact Club',instI1:'In <b>Safari</b>, tap <b>Share</b> (the square with an arrow) at the bottom of the screen.',instI2:'Scroll down and tap <b>Add to Home Screen</b>.',instI3:'Tap <b>Add</b>. The Interact icon appears on your home screen.',instINote:'On iPhone this only works in Safari, not in Chrome or inside other apps.',instA1:'In <b>Chrome</b>, tap the <b>⋮</b> menu at the top right.',instA2:'Tap <b>Install app</b> (or <b>Add to Home screen</b>).',instA3:'Tap <b>Install</b>. The Interact icon appears on your home screen.',instANote:'If you do not see the option, open this page in Chrome.',close:'Close',msFirstHi:'First hours in!',msFirstT:'Your first hours are approved.',msFirstLede:'A Sector Head checked them. They now count toward your certificate.',msHours:'verified hours',msLvHi:'Level up!',msLvT:'You reached Level {n}.',msLvLede:'Your level is now {l}. Keep going.',msGo:'Keep going',crewEy:'One more step',crewT:'Pick your crew',crewS:'Join a division to get its chat, tasks and events. You can join more later.',crewJoin:'Join →',crewLater:'Not now',crewDone:'Joined {n}',club:'Interact Club',school:'Orkhon Khasu School · Ulaanbaatar',kicker:'Service Above Self.',
  pwT:'Change password',pwS:'Choose a new password for your account.',pwForcedT:'Choose a new password',pwForcedS:'An admin gave you a temporary password. Pick your own to continue.',
   pwTemp:'Temporary password',pwCur:'Current password',pwNew:'New password',pwRule:'At least 8 characters, different from the current one.',pwSave:'Save new password',pwDone:'Password changed',cancel:'Cancel',logout:'Log out',
   hA:'Small hands.',hB:'Big',hC:'change.',join:'Join the club',joinHero:'Join in 30 seconds →',seeProj:'See our projects',
@@ -1700,7 +1709,7 @@ const I18N={
   doLogin:'Log in',doRegister:'Create account',noAcct:'New to the club?',toReg:'Create an account',haveAcct:'Already a member?',toLogin:'Log in',
   mismatch:"Passwords don't match. Please enter the same password twice.",
   foot:'Interact is Rotary International’s service club for young people aged 12–18.'},
- mn:{msFirstHi:'Анхны цаг батлагдлаа!',msFirstT:'Таны анхны цаг батлагдлаа.',msFirstLede:'Салбарын ахлагч шалгасан. Одоо таны гэрчилгээнд тооцогдоно.',msHours:'батлагдсан цаг',msLvHi:'Түвшин ахилаа!',msLvT:'Та {n}-р түвшинд хүрлээ.',msLvLede:'Таны түвшин: {l}. Үргэлжлүүлээрэй.',msGo:'Үргэлжлүүлэх',crewEy:'Дахиад нэг алхам',crewT:'Багаа сонго',crewS:'Салбарт нэгдэж чат, даалгавар, арга хэмжээнд нь оролцоорой. Дараа нь өөр салбарт нэмж нэгдэж болно.',crewJoin:'Нэгдэх →',crewLater:'Дараа',crewDone:'{n}-д нэгдлээ',club:'Интеракт клуб',school:'Орхон Хасу сургууль · Улаанбаатар',kicker:'Service Above Self — бусдын төлөө',
+ mn:{instT:'Апп болгон суулгах',instS:'Интеракт клубыг утасныхаа нүүр дэлгэцэнд нэмээрэй. Бусад апп шиг бүтэн дэлгэцээр нээгдэнэ.',instBtn:'Апп суулгах',instDone:'Суулгалаа. Нүүр дэлгэцээсээ Interact-ыг олоорой.',instHowT:'Интеракт клубыг суулгах',instI1:'<b>Safari</b>-д дэлгэцийн доод хэсгийн <b>Share</b> (сумтай дөрвөлжин) товчийг дарна.',instI2:'Доош гүйлгээд <b>Add to Home Screen</b>-г дарна.',instI3:'<b>Add</b>-г дарна. Нүүр дэлгэцэнд Interact дүрс гарч ирнэ.',instINote:'iPhone дээр зөвхөн Safari-д ажиллана, Chrome болон бусад апп дотор ажиллахгүй.',instA1:'<b>Chrome</b>-д баруун дээд буланд байгаа <b>⋮</b> цэсийг дарна.',instA2:'<b>Install app</b> (эсвэл <b>Add to Home screen</b>)-г дарна.',instA3:'<b>Install</b>-г дарна. Нүүр дэлгэцэнд Interact дүрс гарч ирнэ.',instANote:'Энэ сонголт харагдахгүй бол хуудсыг Chrome-оор нээнэ үү.',close:'Хаах',msFirstHi:'Анхны цаг батлагдлаа!',msFirstT:'Таны анхны цаг батлагдлаа.',msFirstLede:'Салбарын ахлагч шалгасан. Одоо таны гэрчилгээнд тооцогдоно.',msHours:'батлагдсан цаг',msLvHi:'Түвшин ахилаа!',msLvT:'Та {n}-р түвшинд хүрлээ.',msLvLede:'Таны түвшин: {l}. Үргэлжлүүлээрэй.',msGo:'Үргэлжлүүлэх',crewEy:'Дахиад нэг алхам',crewT:'Багаа сонго',crewS:'Салбарт нэгдэж чат, даалгавар, арга хэмжээнд нь оролцоорой. Дараа нь өөр салбарт нэмж нэгдэж болно.',crewJoin:'Нэгдэх →',crewLater:'Дараа',crewDone:'{n}-д нэгдлээ',club:'Интеракт клуб',school:'Орхон Хасу сургууль · Улаанбаатар',kicker:'Service Above Self — бусдын төлөө',
  pwT:'Нууц үг солих',pwS:'Бүртгэлдээ шинэ нууц үг сонгоно уу.',pwForcedT:'Шинэ нууц үг сонгоно уу',pwForcedS:'Админ танд түр нууц үг өгсөн. Үргэлжлүүлэхийн тулд өөрийнхөө нууц үгийг сонгоно уу.',
   pwTemp:'Түр нууц үг',pwCur:'Одоогийн нууц үг',pwNew:'Шинэ нууц үг',pwRule:'Хамгийн багадаа 8 тэмдэгт, одоогийнхоос өөр байх.',pwSave:'Шинэ нууц үг хадгалах',pwDone:'Нууц үг солигдлоо',cancel:'Болих',logout:'Гарах',
   hA:'Жижиг гар.',hB:'Том',hC:'өөрчлөлт.',join:'Клубт нэгдэх',joinHero:'30 секундэд нэгдэх →',seeProj:'Төслүүдийг харах',
@@ -1737,6 +1746,24 @@ const SECTOR_ORDER=['Events','Community','Finance','Creative'];
 const PUB={data:null,err:'',loading:false};
 let LANG='en';try{const v=localStorage.getItem('okic.lang');if(v==='mn'||v==='en')LANG=v}catch(e){}
 if(typeof document!=='undefined'&&document.documentElement&&document.documentElement.setAttribute)document.documentElement.setAttribute('lang',LANG);
+/* ---------- install as an app (home screen) ----------
+   Android / desktop Chrome and Edge fire beforeinstallprompt: we keep it and show "Install app".
+   iPhone and iPad have no prompt, so the button opens the three Safari steps instead.
+   Nothing is shown once the app runs installed (standalone). */
+const INSTALL={evt:null};
+const isStandalone=()=>{try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}catch(e){return false}};
+const isIOS=()=>{try{const u=navigator.userAgent||'';return /iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)}catch(e){return false}};
+const isAndroid=()=>{try{return /Android/.test(navigator.userAgent||'')}catch(e){return false}};
+const canInstall=()=>typeof navigator!=='undefined'&&!isStandalone()&&!!(INSTALL.evt||isIOS()||isAndroid());
+function syncInstall(){if(typeof document==='undefined'||!document.querySelectorAll)return;document.querySelectorAll('.instslot').forEach(e=>{e.hidden=!canInstall()})}
+if(typeof window!=='undefined'&&window.addEventListener){
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL.evt=e;syncInstall()});
+  window.addEventListener('appinstalled',()=>{INSTALL.evt=null;syncInstall();toast(tr('instDone'))})}
+function installSteps(){const ios=isIOS();
+  modal(`<div class="row between"><h3>${tr('instHowT')}</h3><button class="btn sm" data-act="cic">${tr('close')}</button></div>
+   <ol class="inststeps">${(ios?[tr('instI1'),tr('instI2'),tr('instI3')]:[tr('instA1'),tr('instA2'),tr('instA3')]).map(x=>`<li>${x}</li>`).join('')}</ol>
+   <p class="muted small">${tr(ios?'instINote':'instANote')}</p>`)}
+
 
 /* ---------- Mongolian inside the app ----------
    The app's templates are English. When Mongolian is chosen, known UI phrases are swapped as the page is drawn
@@ -1912,6 +1939,7 @@ function authView(mode,msg){
     <div class="aside"><h2>${tr('howT')}</h2></div>
     <ol class="steps3">${[1,2,3].map(i=>`<li><span class="n">${i}</span><b>${tr('s'+i+'t')}</b><p>${tr('s'+i+'p')}</p></li>`).join('')}</ol>
    </section></div>
+   <section class="instband instslot"${canInstall()?'':' hidden'}><div class="pubin"><img src="/icon-192.png" alt="" width="64" height="64"><div><h3>${tr('instT')}</h3><p>${tr('instS')}</p></div><button type="button" class="btn gold" data-act="install">${tr('instBtn')}</button></div></section>
    <section class="pcta"><div class="pubin"><h2>${tr('ctaT')}</h2>${reg?'':`<button type="button" class="btn big" data-act="authswitch" data-m="register">${tr('join')} →</button>`}</div></section>
   </main>
   <footer class="pfoot"><div class="pubin"><span>${tr('foot')}</span><span class="mono">© ${new Date().getFullYear()} Orkhon Khasu Interact Club</span></div></footer>
